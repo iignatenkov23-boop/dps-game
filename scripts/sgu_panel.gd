@@ -169,7 +169,7 @@ func _key(k: String, label: String, col: Color) -> void:
 	var down := _touches.values().has(k)
 	var r: Rect2 = _rects[k]
 	_box(r.grow(-3) if down else r, col.lightened(0.2) if down else col, 16)
-	_text(r, label, 22)
+	_text(r, label, 22 if label.length() < 9 else 16)
 
 func _draw() -> void:
 	_box(Rect2(Vector2.ZERO, SIZE), Color(0.07, 0.07, 0.08, 0.97), 36)

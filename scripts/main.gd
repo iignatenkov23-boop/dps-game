@@ -78,7 +78,7 @@ func _build_world() -> void:
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_energy = 0.8
+	env.ambient_light_energy = 1.4
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.glow_enabled = true
 	env.fog_enabled = true
@@ -90,7 +90,7 @@ func _build_world() -> void:
 	var moon := DirectionalLight3D.new()
 	moon.rotation = Vector3(deg_to_rad(-40), deg_to_rad(35), 0)
 	moon.light_color = Color(0.6, 0.7, 1.0)
-	moon.light_energy = 0.5
+	moon.light_energy = 0.9
 	moon.shadow_enabled = true
 	add_child(moon)
 
@@ -132,7 +132,7 @@ func _extrude(profile: PackedVector2Array, width: float, mat: Material, parent: 
 	p.depth = width
 	p.material = mat
 	p.rotation = Vector3(0, -PI * 0.5, 0)
-	p.position = Vector3(width * 0.5, 0, 0)
+	p.position = Vector3(-width * 0.5, 0, 0)
 	parent.add_child(p)
 
 func _build_car() -> void:
