@@ -1,223 +1,407 @@
 extends Node3D
 
+const CarScript := preload("res://scripts/car.gd")
+
+var world: Node3D
+var traffic: Node3D
+var car: Node3D
 var siren: Node
+var engine: Node
 var panel: Control
+var hud: Control
 var cam: Camera3D
+
+var yaw := PI * 0.5
+var speed := 0.0
+var vel := Vector3.ZERO
+var steer := 0.0
+var cam_mode := 0
 var light_mode := 0
-var _lamps := []
-var _angle := 0.7
-var _drag := -1
-var _caption: Label
-var _shot_path := ""
-var _frames := 0
+var score := 0
+var stops := 0
+var target = null
+var radar_text := ""
+var react_t := 0.0
+var force_reaction := ""
+var chase_t := 0.0
+var _signal_was := false
+var _talks := 0
+var _light_tick := 0.0
 
 func _ready() -> void:
-	_build_world()
-	_build_car()
+	world = load("res://scripts/world.gd").new()
+	add_child(world)
+	traffic = load("res://scripts/traffic.gd").new()
+	traffic.world = world
+	add_child(traffic)
+	car = Node3D.new()
+	car.set_script(CarScript)
+	add_child(car)
+	car.build(Color(0.88, 0.9, 0.92), true, "А 001 МР 77")
+	car.position = Vector3(28.0, 0, 3.5)
 	siren = load("res://scripts/siren.gd").new()
 	add_child(siren)
+	engine = load("res://scripts/engine_sound.gd").new()
+	add_child(engine)
+	cam = Camera3D.new()
+	cam.fov = 62.0
+	cam.far = 600.0
+	add_child(cam)
 	var layer := CanvasLayer.new()
 	add_child(layer)
+	hud = load("res://scripts/hud.gd").new()
+	hud.main = self
+	hud.pressed.connect(_on_hud)
+	layer.add_child(hud)
 	panel = load("res://scripts/sgu_panel.gd").new()
 	panel.siren = siren
 	panel.lights_changed.connect(func(m: int): light_mode = m)
+	panel.visible = false
 	layer.add_child(panel)
-	_caption = Label.new()
-	_caption.position = Vector2(24, 18)
-	_caption.add_theme_font_size_override("font_size", 24)
-	_caption.text = "ДПС · пробная сборка на Godot\nПроведите по экрану, чтобы повернуть камеру"
-	layer.add_child(_caption)
-	get_viewport().size_changed.connect(_layout)
-	_layout()
+	_camera(10.0)
+	hud.say("Следите за радаром. Включите СГУ и подайте сигнал нарушителю.", 8.0)
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--shot="):
-			_shot_path = a.substr(7)
-			light_mode = 1
-			panel.light_mode = 1
+			_shots(a.substr(7))
+		elif a == "--test":
+			_test.call_deferred()
 
-func _layout() -> void:
+func _layout_panel() -> void:
 	var v := get_viewport().get_visible_rect().size
-	var k := minf(1.0, (v.y - 24.0) / panel.SIZE.y)
+	var k := minf(0.74, (v.y - 290.0) / panel.SIZE.y)
 	panel.scale = Vector2(k, k)
-	panel.position = Vector2(v.x - panel.SIZE.x * k - 20.0, (v.y - panel.SIZE.y * k) * 0.5)
+	panel.position = Vector2(v.x - panel.SIZE.x * k - 16.0, 86.0)
 
-func _mat(col: Color, rough := 0.7, metal := 0.0, emit := 0.0) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.albedo_color = col
-	m.roughness = rough
-	m.metallic = metal
-	if emit > 0.0:
-		m.emission_enabled = true
-		m.emission = col
-		m.emission_energy_multiplier = emit
-	return m
+func _on_hud(id: String) -> void:
+	match id:
+		"sgu":
+			_layout_panel()
+			panel.visible = not panel.visible
+		"cam": cam_mode = (cam_mode + 1) % 3
+		"night": world.set_night(not world.night)
+		"action": _action()
+		"fine", "detain", "release": _verdict(id)
 
-func _mesh(mesh: Mesh, mat: Material, pos: Vector3, parent: Node3D = null, rot := Vector3.ZERO) -> MeshInstance3D:
-	var mi := MeshInstance3D.new()
-	mi.mesh = mesh
-	mi.material_override = mat
-	mi.position = pos
-	mi.rotation = rot
-	(parent if parent else self).add_child(mi)
-	return mi
+func _at_post() -> bool:
+	return car.position.distance_to(world.POST) < 13.0 and absf(speed) < 1.0
 
-func _box(size: Vector3, mat: Material, pos: Vector3, parent: Node3D = null) -> MeshInstance3D:
-	var b := BoxMesh.new()
-	b.size = size
-	return _mesh(b, mat, pos, parent)
+func action_label() -> String:
+	if target != null and target.mode == "stopped" and car.position.distance_to(target.node.position) < 11.0 and absf(speed) < 1.0:
+		return "ПРОВЕРИТЬ ДОКУМЕНТЫ"
+	if target == null and _at_post() and _candidate() != null:
+		return "ВЗМАХНУТЬ ЖЕЗЛОМ"
+	return ""
 
-func _build_world() -> void:
-	var env := Environment.new()
-	var sky_mat := ProceduralSkyMaterial.new()
-	sky_mat.sky_top_color = Color(0.03, 0.05, 0.12)
-	sky_mat.sky_horizon_color = Color(0.18, 0.14, 0.2)
-	sky_mat.ground_horizon_color = Color(0.1, 0.09, 0.11)
-	sky_mat.ground_bottom_color = Color(0.02, 0.02, 0.03)
-	var sky := Sky.new()
-	sky.sky_material = sky_mat
-	env.background_mode = Environment.BG_SKY
-	env.sky = sky
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_energy = 1.4
-	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.glow_enabled = true
-	env.fog_enabled = true
-	env.fog_light_color = Color(0.1, 0.1, 0.16)
-	env.fog_density = 0.008
-	var we := WorldEnvironment.new()
-	we.environment = env
-	add_child(we)
-	var moon := DirectionalLight3D.new()
-	moon.rotation = Vector3(deg_to_rad(-40), deg_to_rad(35), 0)
-	moon.light_color = Color(0.6, 0.7, 1.0)
-	moon.light_energy = 0.9
-	moon.shadow_enabled = true
-	add_child(moon)
+func _action() -> void:
+	if target != null and target.mode == "stopped":
+		_open_docs()
+	else:
+		_order_stop()
 
-	_box(Vector3(120, 0.2, 120), _mat(Color(0.09, 0.1, 0.09), 0.95), Vector3(0, -0.2, 0))
-	_box(Vector3(9, 0.2, 120), _mat(Color(0.07, 0.07, 0.08), 0.35), Vector3(0, -0.1, 0))
-	for i in range(-14, 15):
-		_box(Vector3(0.15, 0.01, 2.0), _mat(Color(0.8, 0.8, 0.8)), Vector3(0, 0.01, i * 4.0))
-	for side in [-1.0, 1.0]:
-		_box(Vector3(2.4, 0.3, 120), _mat(Color(0.2, 0.2, 0.21), 0.9), Vector3(side * 5.8, -0.05, 0))
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 7
-	for side in [-1.0, 1.0]:
-		for i in range(-5, 6):
-			var h := rng.randf_range(6.0, 16.0)
-			var x: float = side * 13.0
-			var z := i * 9.0
-			_box(Vector3(7, h, 7.5), _mat(Color(0.14, 0.12, 0.13).lightened(rng.randf() * 0.08)), Vector3(x, h * 0.5, z))
-			var fl := 1.6
-			while fl < h - 1.0:
-				for w in [-2.4, -0.8, 0.8, 2.4]:
-					if rng.randf() < 0.4:
-						_box(Vector3(0.05, 0.9, 0.8), _mat(Color(1.0, 0.78, 0.45), 0.5, 0.0, 1.3), Vector3(x - side * 3.53, fl, z + w))
-				fl += 1.8
-		for i in range(-3, 4):
-			var p := Vector3(side * 5.0, 0, i * 14.0 + (7.0 if side > 0 else 0.0))
-			_box(Vector3(0.14, 6.0, 0.14), _mat(Color(0.2, 0.2, 0.22), 0.5, 0.6), p + Vector3(0, 3.0, 0))
-			_box(Vector3(0.7, 0.14, 0.3), _mat(Color(1.0, 0.82, 0.5), 0.5, 0.0, 3.0), p + Vector3(-side * 0.3, 6.0, 0))
-			var l := OmniLight3D.new()
-			l.position = p + Vector3(-side * 0.8, 5.6, 0)
-			l.light_color = Color(1.0, 0.8, 0.5)
-			l.light_energy = 2.0
-			l.omni_range = 10.0
-			add_child(l)
+func forward() -> Vector3:
+	return Vector3(sin(yaw), 0, cos(yaw))
 
-func _extrude(profile: PackedVector2Array, width: float, mat: Material, parent: Node3D) -> void:
-	# профиль (z, y) выдавливается по ширине машины
-	var p := CSGPolygon3D.new()
-	p.polygon = profile
-	p.depth = width
-	p.material = mat
-	p.rotation = Vector3(0, -PI * 0.5, 0)
-	p.position = Vector3(-width * 0.5, 0, 0)
-	parent.add_child(p)
+# машина, которой сейчас можно приказать остановиться
+func _candidate():
+	var best = null
+	var best_d := 45.0 if _at_post() else 34.0
+	for c in traffic.cars:
+		var r: Vector3 = c.node.position - car.position
+		var d := r.length()
+		if d < best_d and (_at_post() or r.normalized().dot(forward()) > 0.6):
+			best = c
+			best_d = d
+	return best
 
-func _build_car() -> void:
-	var car := Node3D.new()
-	car.position = Vector3(2.0, 0, 0)
-	add_child(car)
-	var white := _mat(Color(0.86, 0.88, 0.9), 0.22, 0.35)
-	var blue := _mat(Color(0.03, 0.12, 0.5), 0.25, 0.35)
-	var glass := _mat(Color(0.04, 0.06, 0.09), 0.05, 0.9)
-	var black := _mat(Color(0.02, 0.02, 0.02), 0.85)
-	var chrome := _mat(Color(0.75, 0.77, 0.8), 0.2, 1.0)
-	_extrude(PackedVector2Array([Vector2(-2.3, 0.35), Vector2(2.3, 0.35), Vector2(2.34, 0.7), Vector2(2.15, 0.86),
-		Vector2(1.05, 1.0), Vector2(-1.7, 1.06), Vector2(-2.3, 0.96)]), 1.8, white, car)
-	_extrude(PackedVector2Array([Vector2(-1.7, 1.03), Vector2(1.05, 0.98), Vector2(0.3, 1.48),
-		Vector2(-0.8, 1.52), Vector2(-1.3, 1.42)]), 1.62, glass, car)
-	_box(Vector3(1.5, 0.07, 1.35), white, Vector3(0, 1.52, -0.3), car)
-	_box(Vector3(1.83, 0.24, 3.9), blue, Vector3(0, 0.64, 0), car)
-	for side in [-1.0, 1.0]:
-		var t := Label3D.new()
-		t.text = "ДПС  ПОЛИЦИЯ"
-		t.font_size = 64
-		t.pixel_size = 0.0028
-		t.position = Vector3(side * 0.93, 0.65, 0)
-		t.rotation.y = side * PI * 0.5
-		car.add_child(t)
-		for z in [-1.45, 1.45]:
-			var tyre := CylinderMesh.new()
-			tyre.top_radius = 0.37
-			tyre.bottom_radius = 0.37
-			tyre.height = 0.26
-			_mesh(tyre, black, Vector3(side * 0.86, 0.37, z), car, Vector3(0, 0, PI * 0.5))
-			var rim := CylinderMesh.new()
-			rim.top_radius = 0.23
-			rim.bottom_radius = 0.23
-			rim.height = 0.28
-			_mesh(rim, chrome, Vector3(side * 0.87, 0.37, z), car, Vector3(0, 0, PI * 0.5))
-		_box(Vector3(0.4, 0.14, 0.06), _mat(Color(1.0, 0.95, 0.85), 0.2, 0.0, 2.5), Vector3(side * 0.62, 0.74, 2.33), car)
-		_box(Vector3(0.4, 0.14, 0.06), _mat(Color(0.8, 0.02, 0.02), 0.2, 0.0, 1.5), Vector3(side * 0.62, 0.82, -2.31), car)
-	_box(Vector3(1.35, 0.06, 0.34), black, Vector3(0, 1.58, -0.3), car)
-	# две половины балки, по передней и задней секции в каждой
-	for side in [-1.0, 1.0]:
-		var col := Color(1.0, 0.03, 0.03) if side > 0 else Color(0.03, 0.15, 1.0)
-		for dz in [0.08, -0.08]:
-			var m := _mat(col.darkened(0.6), 0.1, 0.2)
-			m.emission_enabled = true
-			m.emission = col
-			m.emission_energy_multiplier = 0.0
-			_box(Vector3(0.58, 0.13, 0.15), m, Vector3(side * 0.34, 1.68, -0.3 + dz), car)
-			var l := OmniLight3D.new()
-			l.position = Vector3(side * 0.5, 1.95, -0.3 + dz * 4.0)
-			l.light_color = col
-			l.light_energy = 0.0
-			l.omni_range = 11.0
-			car.add_child(l)
-			_lamps.append({"m": m, "l": l, "side": side, "front": dz > 0})
-	cam = Camera3D.new()
-	cam.fov = 55.0
-	add_child(cam)
+func _order_stop() -> void:
+	if target != null:
+		return
+	var c = _candidate()
+	if c == null:
+		return
+	if light_mode == 0 and not _at_post():
+		hud.say("Включите проблесковые маячки (СВЕТ), иначе водитель не поймёт")
+		return
+	target = c
+	react_t = 1.4
+	hud.say("Сигнал водителю: %s" % c.plate)
 
-func _unhandled_input(e: InputEvent) -> void:
-	if e is InputEventScreenTouch:
-		_drag = e.index if e.pressed else -1
-	elif e is InputEventScreenDrag and e.index == _drag:
-		_angle -= e.relative.x * 0.006
+func _react() -> void:
+	var flee := randf() < (0.5 if target.speeder or target.drunk else 0.18)
+	if force_reaction != "":
+		flee = force_reaction == "flee"
+	if flee:
+		target.mode = "flee"
+		target.fled = true
+		chase_t = 0.0
+		hud.say("Нарушитель уходит! Погоня — держитесь рядом с сиреной", 6.0)
+	else:
+		target.mode = "pull"
+		hud.say("Водитель принимает вправо. Остановитесь позади него")
 
-func _process(_d: float) -> void:
-	var target := Vector3(2.0, 0.9, 0)
-	cam.position = target + Vector3(sin(_angle) * 6.8, 1.6, cos(_angle) * 6.8)
-	cam.look_at(target)
-	# сдвиг кадра, чтобы машину не закрывал пульт
-	cam.h_offset = 1.1
-	var t := Time.get_ticks_msec() / 1000.0
-	var flash := fmod(t * 14.0, 2.0) < 1.0
-	var turn := fmod(t * 2.6, 1.0) < 0.5
-	for x in _lamps:
-		var on := false
-		match light_mode:
-			1: on = flash and ((x.side < 0) == turn)
-			2: on = x.front and flash and ((x.side < 0) == turn)
-			3: on = not x.front and flash and ((x.side < 0) == turn)
-			4: on = fmod(t, 1.0) < 0.15
-		x.m.emission_energy_multiplier = 5.0 if on else 0.0
-		x.l.light_energy = 4.0 if on else 0.0
-	if _shot_path != "":
-		_frames += 1
-		if _frames == 40:
-			get_viewport().get_texture().get_image().save_png(_shot_path)
-			get_tree().quit()
+func _open_docs() -> void:
+	var t = target
+	var reason := "плановая проверка"
+	if t.fled: reason = "неподчинение, попытка скрыться"
+	elif t.speeder: reason = "превышение скорости"
+	hud.doc = {"lines": [
+		"Водитель: " + t.name, "Госномер: " + t.plate, "Основание: " + reason,
+		"Водительское удостоверение: " + ("действительно" if t.license else "ЛИШЁН ПРАВ"),
+		"Полис ОСАГО: " + ("есть" if t.osago else "ОТСУТСТВУЕТ"),
+		"Признаки опьянения: " + ("ЕСТЬ: запах алкоголя, невнятная речь" if t.drunk else "нет"),
+		"", "Ваше решение:"]}
+	panel.visible = false
+	hud.held.clear()
+
+func _verdict(id: String) -> void:
+	var t = target
+	var right := "release"
+	if not t.license or t.drunk: right = "detain"
+	elif t.fled or t.speeder or not t.osago: right = "fine"
+	if id == right:
+		score += 100
+		stops += 1
+		hud.say("Решение верное: +100")
+	else:
+		score -= 50
+		var names := {"fine": "штраф", "detain": "задержание", "release": "отпустить"}
+		hud.say("Ошибка: следовало выбрать «%s». −50" % names[right], 5.0)
+	hud.doc = {}
+	t.mode = "drive"
+	t.speeder = false
+	t.fled = false
+	t.drunk = false
+	t.license = true
+	t.osago = true
+	t.cruise = 12.0
+	target = null
+
+func step(d: float, inp: Dictionary) -> void:
+	_player(d, inp)
+	traffic.step(d, car.position)
+	var sig: bool = siren.tone != "" or siren.horn or siren.manual_held
+	if (sig and not _signal_was) or panel.talk_count != _talks:
+		_order_stop()
+	_signal_was = sig
+	_talks = panel.talk_count
+	radar_text = ""
+	var c = _candidate()
+	if c != null:
+		var kmh := roundi(c.speed * 3.6)
+		radar_text = "Радар: %s — %d км/ч%s" % [c.plate, kmh, "  ПРЕВЫШЕНИЕ!" if kmh > 64 else ""]
+	if target == null:
+		return
+	if react_t > 0.0:
+		react_t -= d
+		if react_t <= 0.0:
+			_react()
+		return
+	var dist: float = car.position.distance_to(target.node.position)
+	if target.mode == "flee":
+		if dist < 24.0 and (siren.tone != "" or light_mode != 0):
+			chase_t += d
+		radar_text = "ПОГОНЯ: %d м" % roundi(dist)
+		if chase_t > 7.0:
+			target.mode = "pull"
+			hud.say("Нарушитель сдаётся и принимает вправо")
+		elif dist > 190.0:
+			hud.say("Нарушитель скрылся. −30")
+			score -= 30
+			target.mode = "drive"
+			target = null
+	elif dist > 120.0 and hud.doc.is_empty():
+		target.mode = "drive"
+		target = null
+
+func _player(d: float, inp: Dictionary) -> void:
+	var steer_in := float(inp.get("right", false)) - float(inp.get("left", false))
+	steer = move_toward(steer, steer_in, d * (2.2 if steer_in != 0.0 else 4.0))
+	var gas: bool = inp.get("gas", false)
+	var brake: bool = inp.get("brake", false)
+	if gas:
+		speed += (14.0 if speed < 0.0 else 9.0 * (1.0 - maxf(speed, 0.0) / 58.0)) * d
+	elif brake:
+		speed -= (15.0 if speed > 0.3 else 4.0) * d
+		speed = maxf(speed, -8.0)
+	else:
+		speed = move_toward(speed, 0.0, (1.2 + 0.0012 * speed * speed) * d)
+	var angle := steer * 0.56 / (1.0 + absf(speed) / 17.0)
+	var rate := clampf(speed / 2.9 * tan(angle), -1.5, 1.5)
+	yaw -= rate * d
+	var fwd := forward()
+	vel = vel.lerp(fwd * speed, 1.0 - exp(-7.5 * d))
+	car.position += vel * d
+	var fix := Vector3.ZERO
+	for off in [1.35, -1.35]:
+		var p: Vector3 = car.position + fwd * off
+		fix += world.push_out(p, 1.05)
+		for c in traffic.cars:
+			for o2 in [1.3, -1.3]:
+				var q: Vector3 = c.node.position + Vector3(sin(c.node.rotation.y), 0, cos(c.node.rotation.y)) * o2
+				var r := p - q
+				if r.length() < 1.9 and r.length() > 0.01:
+					fix += r.normalized() * (1.9 - r.length()) * 0.5
+	if fix.length() > 0.001:
+		fix = fix.limit_length(1.5)
+		car.position += fix
+		var hit := absf(vel.dot(fix.normalized()))
+		if hit > 3.0:
+			speed *= 0.4
+			vel *= 0.4
+			Input.vibrate_handheld(120)
+		else:
+			speed *= 1.0 - minf(0.6 * d, 0.5)
+	car.position.y = 0.0
+	car.rotation.y = yaw
+	car.rotation.z = lerpf(car.rotation.z, rate * speed * 0.0016, minf(1.0, d * 6.0))
+	car.animate(speed, -angle, brake and speed > 0.3, world.night, d)
+	var gears := [0.0, 9.0, 17.0, 26.0, 36.0, 60.0]
+	var g := 1
+	while g < 5 and absf(speed) > gears[g]:
+		g += 1
+	engine.rpm = clampf((absf(speed) - gears[g - 1] * 0.6) / (gears[g] - gears[g - 1] * 0.6), 0.05, 1.0)
+	engine.load_k = 1.0 if gas else 0.2
+
+func _camera(d: float) -> void:
+	var fwd := forward()
+	var want: Vector3
+	var look: Vector3
+	if cam_mode == 1:
+		cam.position = car.position + fwd * 0.95 + Vector3(0, 1.45, 0)
+		cam.look_at(cam.position + fwd * 10.0 - Vector3(0, 0.6, 0))
+		return
+	var back := 7.2 if cam_mode == 0 else 14.0
+	want = car.position - fwd * back + Vector3(0, 2.8 if cam_mode == 0 else 6.5, 0)
+	want += world.push_out(want, 0.6)
+	cam.position = cam.position.lerp(want, minf(1.0, d * 6.0))
+	look = car.position + fwd * 3.0 + Vector3(0, 1.0, 0)
+	cam.look_at(look)
+
+func _process(d: float) -> void:
+	d = minf(d, 0.05)
+	if hud.doc.is_empty():
+		step(d, hud.held)
+	car.flash(light_mode)
+	_camera(d)
+	_light_tick -= d
+	if _light_tick <= 0.0:
+		_light_tick = 0.4
+		world.update_lights(car.position)
+
+# ---------- проверки на сервере сборки ----------
+func _check(name: String, ok: bool) -> void:
+	print(("OK   " if ok else "FAIL ") + name)
+
+func _run(sec: float, inp := {}, until := Callable()) -> void:
+	var t := 0.0
+	while t < sec:
+		step(1.0 / 30.0, inp)
+		if until.is_valid() and until.call():
+			return
+		t += 1.0 / 30.0
+
+func _place(c: Dictionary) -> void:
+	c.node.position = Vector3(20.0, 0, -3.5 + 80.0)
+	c.dir = Vector3(1, 0, 0)
+	c.lane = 3.5
+	c.curve = []
+	c.mode = "drive"
+	c.speed = 8.0
+	c.node.rotation.y = PI * 0.5
+	c.node.position.z = 80.0 + c.dir.cross(Vector3.UP).z * 3.5
+	car.position = c.node.position - Vector3(14, 0, 0)
+	yaw = PI * 0.5
+	speed = 0.0
+	vel = Vector3.ZERO
+
+func _test() -> void:
+	set_process(false)
+	var x0 := car.position.x
+	_run(2.5, {"gas": true})
+	_check("car accelerates", speed > 10.0 and car.position.x > x0 + 8.0)
+	_run(3.0, {"brake": true}, func(): return speed < 0.5)
+	_check("car brakes", speed < 0.5)
+	var y0 := yaw
+	_run(1.0, {"gas": true, "right": true})
+	_check("steering right lowers yaw", yaw < y0)
+	panel.visible = true
+	panel._down("horn", Vector2.ZERO)
+	_check("horn on", siren.horn)
+	panel._up("horn")
+	_check("horn off", not siren.horn)
+	panel._down("manual", Vector2.ZERO)
+	_check("manual held", siren.manual_held)
+	panel._up("manual")
+	panel._hot_short()
+	_check("hot key: yelp and lights", siren.tone == "YELP" and light_mode == 1)
+	panel._hot_short()
+	_check("hot key off", siren.tone == "" and light_mode == 0)
+	var c: Dictionary = traffic.cars[1]
+	_place(c)
+	light_mode = 1
+	force_reaction = "comply"
+	_order_stop()
+	_check("stop order takes a target", target != null)
+	_run(20.0, {}, func(): return target != null and target.mode == "stopped")
+	_check("driver pulls over and stops", target != null and target.mode == "stopped")
+	if target != null:
+		car.position = target.node.position - Vector3(8, 0, 0)
+		speed = 0.0
+		vel = Vector3.ZERO
+		_check("documents button", action_label() == "ПРОВЕРИТЬ ДОКУМЕНТЫ")
+		_open_docs()
+		_check("documents open", not hud.doc.is_empty())
+		_verdict("release")
+		_check("verdict closes", hud.doc.is_empty() and target == null)
+	c = traffic.cars[2]
+	_place(c)
+	force_reaction = "flee"
+	_order_stop()
+	_run(2.0)
+	_check("driver flees", target != null and target.mode == "flee")
+	for i in 400:
+		if target == null or target.mode != "flee":
+			break
+		car.position = target.node.position - target.dir * 12.0
+		speed = 0.0
+		vel = Vector3.ZERO
+		step(1.0 / 30.0, {})
+	_check("chase ends with surrender", target != null and target.mode != "flee")
+	var bad := 0
+	_run(120.0)
+	for k in traffic.cars:
+		var p: Vector3 = k.node.position
+		if absf(p.x) > world.EDGE + 12.0 or absf(p.z) > world.EDGE + 12.0 or world.push_out(p, 0.3).length() > 0.05:
+			bad += 1
+	_check("traffic stays on roads for 2 minutes (%d bad)" % bad, bad == 0)
+	get_tree().quit()
+
+func _shots(prefix: String) -> void:
+	var wait := func(n: int):
+		for i in n:
+			await get_tree().process_frame
+	await wait.call(30)
+	_snap(prefix + "day.png")
+	cam_mode = 1
+	await wait.call(6)
+	_snap(prefix + "hood.png")
+	cam_mode = 0
+	world.set_night(true)
+	light_mode = 1
+	panel.light_mode = 1
+	_layout_panel()
+	panel.visible = true
+	await wait.call(12)
+	_snap(prefix + "night.png")
+	world.set_night(false)
+	light_mode = 0
+	panel.visible = false
+	set_process(false)
+	cam.position = car.position + Vector3(4.6, 1.7, 4.6)
+	cam.look_at(car.position + Vector3(0, 0.8, 0))
+	await wait.call(4)
+	_snap(prefix + "car.png")
+	get_tree().quit()
+
+func _snap(path: String) -> void:
+	get_viewport().get_texture().get_image().save_png(path)

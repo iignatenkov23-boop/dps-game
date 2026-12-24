@@ -24,6 +24,19 @@ jobs:
           mkdir -p ~/.local/share/godot/export_templates/$GV.stable
           unzip -q Godot_v$GV-stable_export_templates.tpz && mv templates/* ~/.local/share/godot/export_templates/$GV.stable/
           rm -rf templates *.tpz *.zip
+      - name: CC0 textures and sky (Poly Haven)
+        run: |
+          mkdir -p assets
+          t=https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k
+          get() { curl -fsSL --retry 3 -A dps-build -o "$1" "$2"; }
+          for p in asphalt:asphalt_02 brick:red_brick_03 plaster:beige_wall_001 pavement:concrete_pavement ground:forrest_ground_01; do
+            n=${p%:*}; id=${p#*:}
+            get assets/${n}_diff.jpg $t/$id/${id}_diff_1k.jpg
+            get assets/${n}_nor.jpg $t/$id/${id}_nor_gl_1k.jpg
+          done
+          h=https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k
+          get assets/sky_day.hdr $h/kloofendal_48d_partly_cloudy_puresky_2k.hdr
+          get assets/sky_night.hdr $h/kloppenheim_02_puresky_2k.hdr
       - name: Test key (cached so updates install over old versions)
         uses: actions/cache@v4
         with: { path: ~/dps-debug.keystore, key: dps-debug-keystore-v1 }
@@ -47,18 +60,20 @@ jobs:
           godot --headless --import 2>&1 | tee out/import.log
           godot --headless --export-debug Android build/dps.apk 2>&1 | tee out/export.log
           test -s build/dps.apk
-          ! grep -E "SCRIPT ERROR|Parse Error" out/import.log out/export.log
+          timeout 300 godot --headless --audio-driver Dummy -- --test 2>&1 | tee out/test.log
+          ! grep -E "SCRIPT ERROR|Parse Error" out/import.log out/export.log out/test.log
+          ! grep "^FAIL" out/test.log
       - name: Screenshot
         if: always()
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri >/dev/null
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri mesa-vulkan-drivers >/dev/null
           mkdir -p out
-          timeout 180 xvfb-run -a -s "-screen 0 1280x720x24" godot --rendering-method gl_compatibility --audio-driver Dummy --resolution 1280x720 -- --shot=$PWD/out/shot.png 2>&1 | tee out/run.log || true
+          timeout 420 xvfb-run -a -s "-screen 0 1280x720x24" godot --rendering-method mobile --audio-driver Dummy --resolution 1280x720 -- --shot=$PWD/out/ 2>&1 | tee out/run.log || true
       - name: Publish APK
         if: success()
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create build-$GITHUB_RUN_NUMBER build/dps.apk --target $GITHUB_SHA --title "Сборка $GITHUB_RUN_NUMBER" --notes "Пробная сборка на Godot" --prerelease
+        run: gh release create build-$GITHUB_RUN_NUMBER build/dps.apk --target $GITHUB_SHA --title "Сборка $GITHUB_RUN_NUMBER" --notes "Игровая сборка на Godot" --prerelease
       - name: Save logs and screenshot to branch ci-results
         if: always()
         run: |

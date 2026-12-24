@@ -26,6 +26,7 @@ var _light_t := -1.0
 var _auto_left := 0.0
 var _saved_light := 0
 var _talk := false
+var talk_count := 0
 
 var _rects := {
 	"power": Rect2(232, 14, 84, 44),
@@ -44,6 +45,8 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 func _input(e: InputEvent) -> void:
+	if not visible and (not (e is InputEventScreenTouch) or e.pressed):
+		return
 	if e is InputEventScreenTouch:
 		if e.pressed:
 			var p: Vector2 = get_global_transform_with_canvas().affine_inverse() * e.position
@@ -81,6 +84,7 @@ func _down(k: String, p: Vector2) -> void:
 		"light": _light_t = 0.0
 		"talk":
 			_talk = true
+			talk_count += 1
 			_speak()
 
 func _up(k: String) -> void:
