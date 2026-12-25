@@ -155,6 +155,16 @@ func _draw() -> void:
 		var turn := wrapf(atan2(to.x, to.z) - main.yaw, -PI, PI)
 		var side := "прямо" if absf(turn) < 0.5 else ("сзади" if absf(turn) > 2.5 else ("налево" if turn > 0 else "направо"))
 		_text(Vector2(250, 108), "%s: %d м, %s" % [main.duty.title, roundi(m), side], 24, Color(1.0, 0.6, 0.3))
+	var t = main.target
+	if t != null and t.mode == "flee":
+		var to: Vector3 = t.node.position - main.me()
+		var turn := wrapf(atan2(to.x, to.z) - main.yaw, -PI, PI)
+		var at := Vector2(v.x * 0.5, 215.0)
+		var dir := Vector2(0, -1).rotated(-turn)
+		draw_colored_polygon(PackedVector2Array([at + dir * 34, at + dir.rotated(2.4) * 24, at + dir.rotated(-2.4) * 24]), Color(1.0, 0.25, 0.15))
+		draw_rect(Rect2(v.x * 0.5 - 130, 262, 260, 16), Color(0, 0, 0, 0.6))
+		draw_rect(Rect2(v.x * 0.5 - 130, 262, 2.6 * clampf(main.pressure, 0.0, 100.0), 16), Color(1.0, 0.75, 0.1))
+		_text(Vector2(v.x * 0.5, 304), "%d м · давление на водителя" % roundi(to.length()), 20, Color.WHITE, true)
 	_map(Rect2(20, 20, 200, 200))
 
 func _map(r: Rect2) -> void:

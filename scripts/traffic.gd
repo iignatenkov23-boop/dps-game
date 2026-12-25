@@ -98,7 +98,14 @@ func _drive(c: Dictionary, dt: float, player_pos: Vector3) -> void:
 		node.animate(0.0, 0.0, true, world.night, dt)
 		return
 	if mode == "flee":
-		want = 27.0
+		var gap := pos.distance_to(player_pos)
+		want = 21.0
+		if gap > 80.0:
+			want = 12.0
+		elif gap > 45.0:
+			want = 16.5
+		if not c.curve.is_empty():
+			want = minf(want, 12.0)
 	elif mode == "pull":
 		want = 7.0
 	elif mode == "stopped":
@@ -176,7 +183,10 @@ func _turn(c: Dictionary, dist: float) -> void:
 	var center := pos + d * dist
 	center -= right_of(d) * (center.dot(right_of(d)) - roundf(center.dot(right_of(d)) / world.BLOCK) * world.BLOCK)
 	var opts: Array = []
-	for n in [d, d, right_of(d), -right_of(d)]:
+	var choices: Array = [d, d, right_of(d), -right_of(d)]
+	if c.mode == "flee":
+		choices = [d, d, d, d, d, right_of(d), -right_of(d)]
+	for n in choices:
 		var nxt: Vector3 = center + n * world.BLOCK
 		if absf(nxt.x) <= world.EDGE + 1.0 and absf(nxt.z) <= world.EDGE + 1.0:
 			opts.append(n)

@@ -28,7 +28,6 @@ var target = null
 var radar_text := ""
 var react_t := 0.0
 var force_reaction := ""
-var chase_t := 0.0
 var _signal_was := false
 var _talks := 0
 var _light_tick := 0.0
@@ -38,6 +37,8 @@ var foot: Node3D
 var career: Node
 var health := 100.0
 var flee_time := 0.0
+var pressure := 0.0
+var _far_t := 0.0
 var _last_score := 0
 var _save_t := 0.0
 
@@ -259,8 +260,8 @@ func order_stop() -> void:
 	hud.say("Сигнал водителю: %s" % c.plate)
 
 func _react() -> void:
-	var chance := 0.18
-	if target.speeder or target.drunk: chance = 0.5
+	var chance := 0.12
+	if target.speeder or target.drunk: chance = 0.35
 	if target.stolen or target.armed: chance = 0.9
 	var flee := randf() < chance
 	if force_reaction != "":
@@ -268,11 +269,34 @@ func _react() -> void:
 	if flee:
 		target.mode = "flee"
 		target.fled = true
-		chase_t = 0.0
-		hud.say("Нарушитель уходит! Погоня — держитесь рядом с сиреной", 6.0)
+		pressure = 0.0
+		_far_t = 0.0
+		hud.say("Нарушитель уходит! Держитесь рядом с сиреной, пока не заполнится шкала", 6.0)
 	else:
 		target.mode = "pull"
 		hud.say("Водитель принимает вправо. Остановитесь позади и выйдите к нему")
+
+# давление на беглеца: чем ближе патруль с сиреной, тем быстрее он сдаётся
+func _chase(d: float, dist: float) -> void:
+	var signals: bool = siren.tone != "" or siren.horn or light_mode != 0
+	if dist < 45.0 and signals:
+		pressure += d * (14.0 if dist < 18.0 else 8.0)
+	elif dist > 70.0:
+		pressure = maxf(0.0, pressure - d * 3.0)
+	# перекрытие дороги: патруль стоит перед беглецом
+	var gap: Vector3 = car.position - target.node.position
+	if not foot.on_foot and absf(speed) < 2.0 and gap.length() < 11.0 and gap.dot(target.dir) > 3.0:
+		pressure = 100.0
+	radar_text = "ПОГОНЯ: %d м" % roundi(dist)
+	if pressure >= 100.0:
+		target.mode = "pull"
+		hud.say("Нарушитель сдаётся и принимает вправо")
+		return
+	_far_t = _far_t + d if dist > 170.0 else 0.0
+	if _far_t > 8.0:
+		hud.say("Нарушитель скрылся. −30")
+		score -= 30
+		release_car(target)
 
 func _open_docs() -> void:
 	var t = target
@@ -371,17 +395,8 @@ func step(d: float, inp: Dictionary) -> void:
 		flee_time += d
 		if siren.tone != "" or siren.horn:
 			foot.warned_t = maxf(foot.warned_t, 10.0)
-		if dist < 24.0 and (siren.tone != "" or light_mode != 0):
-			chase_t += d
-		radar_text = "ПОГОНЯ: %d м" % roundi(dist)
-		if chase_t > 7.0:
-			target.mode = "pull"
-			hud.say("Нарушитель сдаётся и принимает вправо")
-		elif dist > 190.0:
-			hud.say("Нарушитель скрылся. −30")
-			score -= 30
-			release_car(target)
-	elif dist > 120.0 and hud.doc.is_empty() and foot.suspect == null:
+		_chase(d, dist)
+	elif dist > 260.0 and hud.doc.is_empty() and foot.suspect == null:
 		release_car(target)
 
 func _player(d: float, inp: Dictionary) -> void:
@@ -392,7 +407,7 @@ func _player(d: float, inp: Dictionary) -> void:
 	var gas: bool = inp.get("gas", false)
 	var brake: bool = inp.get("brake", false)
 	if gas:
-		speed += (14.0 if speed < 0.0 else 9.0 * (1.0 - maxf(speed, 0.0) / 58.0)) * d
+		speed += (14.0 if speed < 0.0 else 11.0 * (1.0 - maxf(speed, 0.0) / 62.0)) * d
 	elif brake:
 		speed -= ((10.0 if world.rain else 15.0) if speed > 0.3 else 4.0) * d
 		speed = maxf(speed, -8.0)
@@ -406,7 +421,7 @@ func _player(d: float, inp: Dictionary) -> void:
 	var off_road := not _on_road(car.position)
 	if off_road and absf(speed) > 12.0:
 		speed = move_toward(speed, 12.0 * signf(speed), 9.0 * d)
-	var angle := steer * (0.75 if hand else 0.56) / (1.0 + absf(speed) / 17.0)
+	var angle := steer * (0.75 if hand else 0.56) / (1.0 + absf(speed) / 24.0)
 	var rate := clampf(speed / 2.9 * tan(angle), -1.5, 1.5)
 	yaw -= rate * d
 	var fwd := forward()
@@ -428,6 +443,8 @@ func _player(d: float, inp: Dictionary) -> void:
 				if r.length() < 1.9 and r.length() > 0.01:
 					var n := r.normalized()
 					fix += n * (1.9 - r.length()) * 0.5
+					if c == target and c.mode == "flee" and absf(speed) > 6.0:
+						pressure += 45.0 * d
 					if c.mode != "crashed":
 						c.node.position -= n * (1.9 - r.length()) * 0.35
 						c.speed *= 0.97
@@ -616,15 +633,24 @@ func _test() -> void:
 	order_stop()
 	_run(2.0)
 	_check("driver flees", target != null and target.mode == "flee")
-	for i in 400:
+	light_mode = 1
+	siren.tone = "WAIL"
+	var worst := 0.0
+	for i in 1200:
 		if target == null or target.mode != "flee":
 			break
-		car.position = target.node.position - target.dir * 12.0
+		# патруль следует за беглецом со скоростью не выше своей настоящей
+		var to: Vector3 = target.node.position - car.position
+		worst = maxf(worst, to.length())
+		if to.length() > 12.0:
+			car.position += to.normalized() * minf(28.0 / 30.0, to.length() - 12.0)
+			yaw = atan2(to.x, to.z)
 		speed = 0.0
 		vel = Vector3.ZERO
 		step(1.0 / 30.0, {})
-	_check("chase ends with surrender", target != null and target.mode != "flee")
-	light_mode = 0
+	siren.tone = ""
+	_check("chase can be won (max gap %d m)" % roundi(worst), target != null and target.mode != "flee" and worst < 90.0)
+		light_mode = 0
 	start_shift("patrol")
 	c = traffic.cars[4]
 	_place(c)
@@ -634,7 +660,7 @@ func _test() -> void:
 	c.mode = "flee"
 	c.fled = true
 	react_t = 0.0
-	chase_t = 0.0
+	pressure = 0.0
 	_run(0.5)
 	car.position = c.node.position - c.dir * 9.0
 	yaw = atan2(c.dir.x, c.dir.z)
