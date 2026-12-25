@@ -579,7 +579,7 @@ func _test() -> void:
 		vel = Vector3.ZERO
 		foot.exit_car()
 		_check("officer leaves the car", foot.on_foot)
-		var p0 := foot.pos
+		var p0: Vector3 = foot.pos
 		_run(1.0, {"gas": true})
 		_check("officer walks", foot.pos.distance_to(p0) > 1.5)
 		foot.pos = target.node.position + Vector3(0, 0, 2.5)
