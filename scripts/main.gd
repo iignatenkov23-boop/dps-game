@@ -75,7 +75,7 @@ func _ready() -> void:
 
 func _layout_panel() -> void:
 	var v := get_viewport().get_visible_rect().size
-	var k := minf(0.74, (v.y - 290.0) / panel.SIZE.y)
+	var k := minf(0.74, (v.y - 360.0) / panel.SIZE.y)
 	panel.scale = Vector2(k, k)
 	panel.position = Vector2(v.x - panel.SIZE.x * k - 16.0, 86.0)
 
@@ -364,8 +364,30 @@ func _place(c: Dictionary) -> void:
 	speed = 0.0
 	vel = Vector3.ZERO
 
+func _touch(at: Vector2, down: bool) -> void:
+	var e := InputEventScreenTouch.new()
+	e.position = at
+	e.pressed = down
+	get_viewport().push_input(e, true)
+
 func _test() -> void:
 	set_process(false)
+	await get_tree().process_frame
+	hud.menu = true
+	var at: Vector2 = hud.rects()["patrol"].get_center()
+	_touch(at, true)
+	_touch(at, false)
+	_check("touch: menu starts patrol", not hud.menu)
+	at = hud.rects()["gas"].get_center()
+	_touch(at, true)
+	_check("touch: gas held", hud.held.has("gas"))
+	_touch(at, false)
+	_check("touch: gas released", not hud.held.has("gas"))
+	duty.cancel()
+	car.position = Vector3(28.0, 0, 3.5)
+	yaw = PI * 0.5
+	speed = 0.0
+	vel = Vector3.ZERO
 	var x0 := car.position.x
 	_run(2.5, {"gas": true})
 	_check("car accelerates", speed > 10.0 and car.position.x > x0 + 8.0)
