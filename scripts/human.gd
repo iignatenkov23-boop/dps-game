@@ -68,7 +68,7 @@ func build(shirt: Color, pants: Color, cop := false, hair := Color(0.1, 0.07, 0.
 	_part(self, _cap(0.19, 0.66), shirt, Vector3(0, 1.27, 0), Vector3(1.1, 1.0, 0.68))
 	_part(self, _cap(0.055, 0.16), skin, Vector3(0, 1.6, 0))
 	_part(self, _ball(0.12), skin, Vector3(0, 1.73, 0), Vector3(0.95, 1.12, 1.0))
-	_part(self, _ball(0.125), hair, Vector3(0, 1.77, -0.015), Vector3(1.0, 0.85, 1.02))
+	_part(self, _ball(0.125), hair, Vector3(0, 1.79, -0.035), Vector3(1.0, 0.8, 0.95))
 	for side in [-1.0, 1.0]:
 		_part(self, _ball(0.016), Color(0.05, 0.04, 0.04), Vector3(side * 0.042, 1.745, 0.112))
 		var hip := _joint(self, Vector3(side * 0.1, 0.94, 0))

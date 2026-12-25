@@ -620,9 +620,11 @@ func _test() -> void:
 	_place(c)
 	c.drunk = true
 	light_mode = 1
-	force_reaction = "flee"
-	order_stop()
-	_run(2.0)
+	target = c
+	c.mode = "flee"
+	c.fled = true
+	react_t = 0.0
+	_run(0.5)
 	car.position = c.node.position - c.dir * 9.0
 	yaw = atan2(c.dir.x, c.dir.z)
 	foot.warned_t = 20.0
