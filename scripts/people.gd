@@ -3,7 +3,7 @@ extends Node3D
 
 const Human := preload("res://scripts/human.gd")
 const HALF := 29.3
-const COUNT := 26
+const COUNT := 18
 
 var main: Node
 var list: Array = []
@@ -22,7 +22,7 @@ func _ready() -> void:
 		var block := Vector3((rng.randi_range(-2, 1) + 0.5) * 80.0, 0, (rng.randi_range(-2, 1) + 0.5) * 80.0)
 		if i < 8:
 			block = Vector3(40.0 if i % 2 == 0 else -40.0, 0, 40.0 if i % 4 < 2 else -40.0)
-		list.append({"n": h, "c": block, "s": rng.randf() * HALF * 8.0, "v": rng.randf_range(1.0, 1.7) * (1 if i % 2 == 0 else -1),
+		list.append({"n": h, "c": block, "s": rng.randf() * HALF * 8.0, "v": rng.randf_range(1.0, 1.5) * (1 if i % 2 == 0 else -1),
 			"down": 0.0, "off": Vector3.ZERO})
 	step(0.0)
 
@@ -40,6 +40,7 @@ func _on_path(c: Vector3, s: float) -> Vector3:
 func step(d: float) -> void:
 	for p in list:
 		var h: Node3D = p.n
+		var near: bool = main.car == null or h.position.distance_squared_to(main.me()) < 4900.0 or d == 0.0
 		if p.down > 0.0:
 			p.down -= d
 			if p.down <= 0.0:
@@ -66,4 +67,5 @@ func step(d: float) -> void:
 		var look := ahead - at
 		h.rotation.y = atan2(look.x, look.z)
 		h.position = at + p.off
-		h.animate(d, absf(p.v))
+		if near:
+			h.animate(d, absf(p.v))

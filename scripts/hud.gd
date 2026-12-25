@@ -106,7 +106,7 @@ func _draw() -> void:
 		_text(Vector2(v.x * 0.5, v.y * 0.5 + 230), main.career.summary(), 22, Color(1.0, 0.9, 0.5), true)
 		_text(Vector2(v.x * 0.5, v.y * 0.5 + 150), "Патруль: вызовы дежурной части и нарушители в городе", 22, Color.WHITE, true)
 		_text(Vector2(v.x * 0.5, v.y * 0.5 + 184), "Пост: останавливайте жезлом, уезжающих догоняйте", 22, Color.WHITE, true)
-		_text(Vector2(v.x * 0.5, v.y - 12), "Модель авто: E. Chadwick, CC BY 4.0. Текстуры и небо: Poly Haven, CC0", 14, Color(1, 1, 1, 0.6), true)
+		_text(Vector2(v.x * 0.5, v.y - 12), "Модель авто: E. Chadwick, CC BY 4.0. Люди: Microsoft Rocketbox, MIT. Текстуры: Poly Haven, CC0", 14, Color(1, 1, 1, 0.6), true)
 	if not doc.is_empty():
 		draw_rect(Rect2(v.x * 0.5 - 450, 70, 900, 610), Color(0.05, 0.07, 0.11, 0.97))
 		if doc.stage == "check":

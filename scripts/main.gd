@@ -145,6 +145,11 @@ func start_shift(mode: String) -> void:
 	car.set_damage(health)
 	hud.doc = {}
 	duty.start(mode)
+	var wet := randf() < 0.3 and career.persist
+	world.set_rain(wet)
+	traffic.wet = wet
+	if wet:
+		hud.say("Идёт дождь: тормозной путь длиннее", 5.0)
 
 func me() -> Vector3:
 	return foot.pos if foot.on_foot else car.position
@@ -340,6 +345,8 @@ func step(d: float, inp: Dictionary) -> void:
 	if _save_t <= 0.0:
 		_save_t = 15.0
 		career.save()
+	traffic.siren_on = siren.tone != "" or siren.horn
+	traffic.player_dir = forward()
 	traffic.step(d, car.position)
 	duty.step(d)
 	var sig: bool = siren.tone != "" or siren.horn or siren.manual_held
@@ -387,7 +394,7 @@ func _player(d: float, inp: Dictionary) -> void:
 	if gas:
 		speed += (14.0 if speed < 0.0 else 9.0 * (1.0 - maxf(speed, 0.0) / 58.0)) * d
 	elif brake:
-		speed -= (15.0 if speed > 0.3 else 4.0) * d
+		speed -= ((10.0 if world.rain else 15.0) if speed > 0.3 else 4.0) * d
 		speed = maxf(speed, -8.0)
 	else:
 		speed = move_toward(speed, 0.0, (1.2 + 0.0012 * speed * speed) * d)
@@ -404,6 +411,8 @@ func _player(d: float, inp: Dictionary) -> void:
 	yaw -= rate * d
 	var fwd := forward()
 	var grip := 1.4 if hand else (4.5 if off_road else 7.5)
+	if world.rain:
+		grip *= 0.6
 	vel = vel.lerp(fwd * speed, 1.0 - exp(-grip * d))
 	var pitch := -0.02 if gas and speed < 25.0 else (0.035 if brake and speed > 1.0 else 0.0)
 	car.rotation.x = lerpf(car.rotation.x, pitch, minf(1.0, d * 5.0))
@@ -490,6 +499,7 @@ func _process(d: float) -> void:
 		step(d, hud.held)
 	car.flash(light_mode)
 	_camera(d)
+	world.follow_rain(cam.position)
 	_light_tick -= d
 	if _light_tick <= 0.0:
 		_light_tick = 0.4
@@ -663,8 +673,26 @@ func _test() -> void:
 	_check("repair at post", action_label() == "РЕМОНТ")
 	_action()
 	_check("repaired", health == 100.0 and not car._smoke.emitting)
-	_check("pedestrians walk", people.list.size() == 26)
+	_check("pedestrians walk", people.list.size() == 18)
 	_check("career grows", career.xp > 0 and career.protocols >= 1)
+	_check("officer is a skinned character", foot.officer.avatar != null)
+	_check("officer has walk animation", foot.officer.avatar != null and foot.officer.avatar.player.has_animation("walk"))
+	_check("pedestrians are skinned characters", people.list[0].n.avatar != null)
+	duty.cancel()
+	start_shift("patrol")
+	c = traffic.cars[7]
+	_place(c)
+	car.position = c.node.position - c.dir * 12.0
+	yaw = atan2(c.dir.x, c.dir.z)
+	panel.visible = true
+	siren.tone = "WAIL"
+	traffic.siren_on = true
+	traffic.player_dir = c.dir
+	for i in 45:
+		traffic.step(1.0 / 30.0, car.position)
+	_check("traffic yields to the siren", c.lane > 4.5)
+	siren.tone = ""
+	traffic.siren_on = false
 	duty.cancel()
 	foot.force_roll = -1.0
 	var bad := 0
@@ -726,6 +754,18 @@ func _shots(prefix: String) -> void:
 	cam.look_at(Vector3(57.0, 0.7, -2.0))
 	await wait.call(3)
 	_snap(prefix + "types.png")
+	var ped: Node3D = people.list[0].n
+	var spot: Vector3 = ped.position
+	cam.position = spot + Vector3(2.2, 1.6, 2.2)
+	cam.look_at(spot + Vector3(0, 1.0, 0))
+	await wait.call(4)
+	_snap(prefix + "ped.png")
+	world.set_rain(true)
+	cam.position = car.position + Vector3(7, 2.5, 5)
+	cam.look_at(car.position + Vector3(0, 0.8, 0))
+	await wait.call(25)
+	_snap(prefix + "rain.png")
+	world.set_rain(false)
 	foot.reset()
 	health = 30.0
 	car.set_damage(health)

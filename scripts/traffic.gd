@@ -11,6 +11,9 @@ const NAMES := ["Иванов Пётр Сергеевич", "Смирнова А
 
 var world: Node3D
 var cars: Array = []
+var siren_on := false
+var player_dir := Vector3.ZERO
+var wet := false
 var clock := 0.0
 var rng := RandomNumberGenerator.new()
 var _sig := []
@@ -112,6 +115,19 @@ func _drive(c: Dictionary, dt: float, player_pos: Vector3) -> void:
 			var ahead := r.dot(fwd)
 			if ahead > 0.0 and ahead < 13.0 and absf(r.dot(right_of(fwd))) < 2.0:
 				want = minf(want, maxf(0.0, (ahead - 7.0) * 2.0))
+	# уступить машине с сиреной, которая догоняет сзади
+	var yielding := false
+	if mode == "drive" and siren_on and c.curve.is_empty():
+		var back: Vector3 = player_pos - pos
+		var behind: float = back.dot(c.dir)
+		yielding = behind < 2.0 and behind > -40.0 and absf(back.dot(right_of(c.dir))) < 5.0 and player_dir.dot(c.dir) > 0.5
+	if yielding:
+		c.lane = move_toward(c.lane, 5.6, dt * 2.0)
+		want = minf(want, 6.0)
+	elif mode == "drive" and not c.drunk and c.lane > LANE:
+		c.lane = move_toward(c.lane, LANE, dt * 1.2)
+	if wet and mode != "flee":
+		want *= 0.85
 	var curve: Array = c.curve
 	if curve.is_empty():
 		var dist := _to_node(c)

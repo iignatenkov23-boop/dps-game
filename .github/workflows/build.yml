@@ -39,6 +39,27 @@ jobs:
           get assets/sky_night.hdr $h/kloppenheim_02_puresky_2k.hdr
           # Car Concept, Eric Chadwick (DGG), CC BY 4.0
           get assets/car.glb https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/8f492390ddc7a2ae221a1369ef560589cf8c70fb/Models/CarConcept/glTF-Binary/CarConcept.glb
+      - name: Characters and animations (Microsoft Rocketbox, MIT)
+        run: |
+          GIT_LFS_SKIP_SMUDGE=1 git clone -q --depth 1 --filter=blob:none --sparse https://github.com/microsoft/Microsoft-Rocketbox /tmp/rb
+          paths="Assets/Avatars/Professions/Police_Male_03"
+          names="Male_Adult_01 Female_Adult_01 Male_Adult_05 Female_Adult_05 Male_Adult_08 Female_Adult_09 Male_Adult_12"
+          for n in $names; do paths="$paths Assets/Avatars/Adults/$n"; done
+          git -C /tmp/rb sparse-checkout set --no-cone $(for p in $paths; do echo "/$p/"; done) \
+            '/Assets/Animations/all_animations_max_motextr_static/?_idle_neutral_01.max.fbx' \
+            '/Assets/Animations/all_animations_max_motextr_xy/?_walk_neutral_01.max.fbx' \
+            '/Assets/Animations/all_animations_max_motextr_xy/?_run_neutral.max.fbx'
+          mkdir -p assets/people/anim
+          for p in $paths; do cp -r /tmp/rb/$p assets/people/; done
+          rm -rf assets/people/*/Export/*_facial.fbx assets/people/*/*.png assets/people/*/Textures/*specular* assets/people/*/Textures/*wrinkle* assets/people/*/Textures/*.mat assets/people/*/Textures/*.shader
+          mogrify -resize '1024x1024>' assets/people/*/Textures/*.tga
+          A=/tmp/rb/Assets/Animations
+          for s in m f; do
+            cp $A/all_animations_max_motextr_static/${s}_idle_neutral_01.max.fbx assets/people/anim/${s}_idle.fbx
+            cp $A/all_animations_max_motextr_xy/${s}_walk_neutral_01.max.fbx assets/people/anim/${s}_walk.fbx
+            cp $A/all_animations_max_motextr_xy/${s}_run_neutral.max.fbx assets/people/anim/${s}_run.fbx || true
+          done
+          du -sh assets/people; ls assets/people assets/people/anim
       - name: Test key (cached so updates install over old versions)
         uses: actions/cache@v4
         with: { path: ~/dps-debug.keystore, key: dps-debug-keystore-v1 }

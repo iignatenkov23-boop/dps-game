@@ -8,6 +8,12 @@ var elbows: Array[Node3D] = []
 var baton: Node3D
 var gun: Node3D
 var pose := ""
+var avatar: RefCounted = null
+var _cop := false
+var _gun_hand := false
+const Avatar := preload("res://scripts/avatar.gd")
+const CIVIL := ["Male_Adult_01", "Female_Adult_01", "Male_Adult_05", "Female_Adult_05", "Male_Adult_08", "Female_Adult_09", "Male_Adult_12"]
+static var _next := 0
 var _ph := 0.0
 var _mats := {}
 
@@ -62,6 +68,21 @@ func _joint(parent: Node3D, pos: Vector3) -> Node3D:
 	return n
 
 func build(shirt: Color, pants: Color, cop := false, hair := Color(0.1, 0.07, 0.05)) -> void:
+	_cop = cop
+	var a := Avatar.new()
+	var who: String = "Police_Male_03" if cop else CIVIL[_next % CIVIL.size()]
+	if not cop:
+		_next += 1
+	if a.setup(self, who, cop):
+		avatar = a
+		if cop:
+			baton = Node3D.new()
+			add_child(baton)
+			for i in 6:
+				_part(baton, _cap(0.022, 0.09), Color.WHITE if i % 2 == 0 else Color(0.02, 0.02, 0.02), Vector3(0, 0, i * 0.068), Vector3.ONE, 0.3 if i % 2 == 0 else 0.0).rotation.x = PI * 0.5
+			baton.visible = false
+			arm_gun()
+		return
 	var skin := Color(0.68, 0.49, 0.39)
 	var shoe := Color(0.03, 0.03, 0.035)
 	_part(self, _cap(0.17, 0.4), pants, Vector3(0, 0.98, 0), Vector3(1.05, 0.8, 0.75))
@@ -111,12 +132,35 @@ func build(shirt: Color, pants: Color, cop := false, hair := Color(0.1, 0.07, 0.
 		arm_gun()
 
 func arm_gun() -> void:
+	if avatar != null:
+		if gun != null:
+			return
+		gun = _joint(self, Vector3.ZERO)
+		_part(gun, _bx(Vector3(0.033, 0.055, 0.19)), Color(0.05, 0.05, 0.055), Vector3(0, 0.03, 0.06))
+		_part(gun, _bx(Vector3(0.03, 0.1, 0.045)), Color(0.04, 0.035, 0.03), Vector3(0, -0.035, -0.005))
+		gun.visible = false
+		return
 	gun = _joint(elbows[0], Vector3(0, -0.34, 0))
 	_part(gun, _bx(Vector3(0.035, 0.19, 0.055)), Color(0.05, 0.05, 0.055), Vector3(0, -0.07, 0.02))
 	_part(gun, _bx(Vector3(0.033, 0.05, 0.11)), Color(0.04, 0.035, 0.03), Vector3(0, -0.01, -0.03))
 	gun.visible = false
 
 func animate(d: float, speed: float) -> void:
+	if avatar != null:
+		avatar.animate(d, speed, pose)
+		if avatar.hand >= 0:
+			var h: Vector3 = avatar.at("r hand")
+			var fwd := Vector3(0, 0, 1) if pose == "aim" else Vector3(0, -1, 0.15).normalized()
+			if gun != null:
+				gun.position = h + fwd * 0.07
+				gun.basis = Basis.looking_at(-fwd, Vector3.UP if pose == "aim" else Vector3.FORWARD)
+			if baton != null:
+				var out: Vector3 = (h - avatar.at("r forearm")).normalized()
+				baton.position = h + out * 0.05
+				baton.basis = Basis.looking_at(-out, Vector3.UP if absf(out.y) < 0.95 else Vector3.FORWARD)
+		rotation.x = -PI * 0.5 if pose == "down" else 0.0
+		position.y = 0.18 if pose == "down" else 0.0
+		return
 	_ph += d * speed * 2.5
 	var k := clampf(absf(speed) / 2.0, 0.0, 1.0) * (1.0 + maxf(0.0, absf(speed) - 3.0) * 0.15)
 	for i in 2:

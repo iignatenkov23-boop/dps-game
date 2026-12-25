@@ -10,6 +10,9 @@ const POST := Vector3(40.0, 0.0, 11.0)   # стационарный пост у 
 var walls: Array[Rect2] = []
 var lamp_points: PackedVector3Array = []
 var night := false
+var rain := false
+var _rain: CPUParticles3D
+var _roads: Array[StandardMaterial3D] = []
 var _env: Environment
 var _sun: DirectionalLight3D
 var _sky_day: Material
@@ -161,6 +164,7 @@ func update_lights(at: Vector3) -> void:
 
 func _ground() -> void:
 	var asphalt := _tex("asphalt", 5.0, 0.55, Color(0.75, 0.75, 0.78))
+	_roads.append(asphalt)
 	box(Vector3(EDGE * 2 + 200, 0.2, EDGE * 2 + 200), _tex("ground", 6.0), Vector3(0, -0.13, 0))
 	var white := mat(Color(0.86, 0.86, 0.84), 0.6)
 	for i in range(-HALF, HALF + 1):
@@ -347,3 +351,40 @@ func push_out(p: Vector3, radius: float) -> Vector3:
 	out.x += clampf(p.x, -lim, lim) - p.x
 	out.z += clampf(p.z, -lim, lim) - p.z
 	return out
+
+# дождь: капли вокруг камеры, мокрый асфальт
+func set_rain(on: bool) -> void:
+	rain = on
+	for m in _roads:
+		m.roughness = 0.12 if on else 0.55
+		m.metallic = 0.25 if on else 0.0
+		m.albedo_color = Color(0.45, 0.46, 0.5) if on else Color(0.75, 0.75, 0.78)
+	if _rain == null:
+		_rain = CPUParticles3D.new()
+		var q := QuadMesh.new()
+		q.size = Vector2(0.012, 0.55)
+		var m := StandardMaterial3D.new()
+		m.albedo_color = Color(0.75, 0.82, 0.95, 0.35)
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
+		q.material = m
+		_rain.mesh = q
+		_rain.amount = 900
+		_rain.lifetime = 0.7
+		_rain.preprocess = 0.7
+		_rain.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+		_rain.emission_box_extents = Vector3(18, 1, 18)
+		_rain.direction = Vector3.DOWN
+		_rain.spread = 2.0
+		_rain.gravity = Vector3(0, -12, 0)
+		_rain.initial_velocity_min = 14.0
+		_rain.initial_velocity_max = 18.0
+		_rain.local_coords = false
+		add_child(_rain)
+	_rain.emitting = on
+	_rain.visible = on
+
+func follow_rain(at: Vector3) -> void:
+	if rain:
+		_rain.position = at + Vector3(0, 11, 0)

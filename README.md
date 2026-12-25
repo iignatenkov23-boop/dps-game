@@ -5,3 +5,4 @@ APK собирается GitHub Actions и появляется в раздел�
 Ключ подписи тестовый, не для публикации в магазинах.
 Текстуры и небо: Poly Haven (CC0), скачиваются при сборке.
 Модель патрульной машины: Car Concept, Eric Chadwick (Darmstadt Graphics Group), CC BY 4.0.
+Персонажи и анимации: Microsoft Rocketbox, лицензия MIT, Copyright (c) 2020 Microsoft.
