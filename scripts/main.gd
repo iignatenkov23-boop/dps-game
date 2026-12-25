@@ -624,6 +624,7 @@ func _test() -> void:
 	c.mode = "flee"
 	c.fled = true
 	react_t = 0.0
+	chase_t = 0.0
 	_run(0.5)
 	car.position = c.node.position - c.dir * 9.0
 	yaw = atan2(c.dir.x, c.dir.z)
