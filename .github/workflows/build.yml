@@ -37,6 +37,8 @@ jobs:
           h=https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k
           get assets/sky_day.hdr $h/kloofendal_48d_partly_cloudy_puresky_2k.hdr
           get assets/sky_night.hdr $h/kloppenheim_02_puresky_2k.hdr
+          # Car Concept, Eric Chadwick (DGG), CC BY 4.0
+          get assets/car.glb https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/8f492390ddc7a2ae221a1369ef560589cf8c70fb/Models/CarConcept/glTF-Binary/CarConcept.glb
       - name: Test key (cached so updates install over old versions)
         uses: actions/cache@v4
         with: { path: ~/dps-debug.keystore, key: dps-debug-keystore-v1 }
@@ -56,13 +58,15 @@ jobs:
           GODOT_ANDROID_KEYSTORE_DEBUG_USER: androiddebugkey
           GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD: android
         run: |
+          set -o pipefail
           mkdir -p build out
           godot --headless --import 2>&1 | tee out/import.log
           godot --headless --export-debug Android build/dps.apk 2>&1 | tee out/export.log
           test -s build/dps.apk
+          timeout 60 godot --headless -s scripts/inspect.gd > out/model.log 2>&1 || true
           timeout 300 godot --headless --audio-driver Dummy -- --test 2>&1 | tee out/test.log
-          ! grep -E "SCRIPT ERROR|Parse Error" out/import.log out/export.log out/test.log
-          ! grep "^FAIL" out/test.log
+          if grep -E "SCRIPT ERROR|Parse Error|^FAIL" out/import.log out/export.log out/test.log; then exit 1; fi
+          grep -q "^OK   traffic stays" out/test.log
       - name: Screenshot
         if: always()
         run: |

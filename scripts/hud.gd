@@ -85,6 +85,7 @@ func _draw() -> void:
 	if message != "":
 		_text(Vector2(v.x * 0.5, 130), message, 30, Color(1.0, 0.9, 0.4), true)
 	_text(Vector2(v.x * 0.5, v.y - 180), "%d км/ч" % roundi(absf(main.speed) * 3.6), 44, Color.WHITE, true)
+	_text(Vector2(250, v.y - 8), "Модель авто: E. Chadwick, CC BY 4.0", 14, Color(1, 1, 1, 0.55))
 	_text(Vector2(250, 40), "Очки: %d   Остановок: %d" % [main.score, main.stops], 24)
 	if main.radar_text != "":
 		_text(Vector2(250, 74), main.radar_text, 24, Color(0.5, 1.0, 0.6))
@@ -93,7 +94,7 @@ func _draw() -> void:
 func _map(r: Rect2) -> void:
 	draw_rect(r, Color(0.05, 0.08, 0.06, 0.75))
 	var w: Node = main.world
-	var k := r.size.x / (w.EDGE * 2.0 + 30.0)
+	var k: float = r.size.x / (w.EDGE * 2.0 + 30.0)
 	var c := r.get_center()
 	# карта: север сверху, ось X отражена, чтобы повороты совпадали с видом из машины
 	var to := func(p: Vector3) -> Vector2: return c + Vector2(-p.x, -p.z) * k

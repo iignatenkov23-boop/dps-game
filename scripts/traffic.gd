@@ -46,10 +46,10 @@ func _spawn(i: int) -> void:
 	var dirs := [Vector3(0, 0, 1), Vector3(0, 0, -1), Vector3(1, 0, 0), Vector3(-1, 0, 0)]
 	var d: Vector3 = dirs[rng.randi() % 4]
 	var line: float = rng.randi_range(-world.HALF, world.HALF) * world.BLOCK
-	var from := rng.randi_range(-world.HALF, world.HALF - 1) * world.BLOCK
+	var from: float = rng.randi_range(-world.HALF, world.HALF - 1) * world.BLOCK
 	if d.x + d.z < 0:
 		from += world.BLOCK
-	var along := from + (d.x + d.z) * rng.randf_range(16.0, 62.0)
+	var along: float = from + (d.x + d.z) * rng.randf_range(16.0, 62.0)
 	var base := Vector3(line, 0, along) if absf(d.z) > 0.5 else Vector3(along, 0, line)
 	var pos := base + right_of(d) * LANE
 	var node := Node3D.new()
@@ -70,7 +70,7 @@ func _spawn(i: int) -> void:
 func _to_node(c: Dictionary) -> float:
 	var d: Vector3 = c.dir
 	var s: float = c.node.position.dot(d)
-	var next := floorf((s + 8.0) / world.BLOCK + 1.0) * world.BLOCK
+	var next: float = floorf((s + 8.0) / world.BLOCK + 1.0) * world.BLOCK
 	return next - s
 
 func step(dt: float, player_pos: Vector3) -> void:
@@ -133,7 +133,7 @@ func _drive(c: Dictionary, dt: float, player_pos: Vector3) -> void:
 		var d: Vector3 = c.dir
 		var dist := _to_node(c)
 		var side := right_of(d)
-		var line := roundf(pos.dot(side) / world.BLOCK) * world.BLOCK
+		var line: float = roundf(pos.dot(side) / world.BLOCK) * world.BLOCK
 		var target_side: float = line + c.lane
 		var p := pos + d * step_len
 		p += side * (target_side - p.dot(side)) * minf(1.0, dt * 2.5 * signf(c.speed))

@@ -97,7 +97,12 @@ func _section(z: float) -> Array:
 		pts.append(Vector3(-half[j].x, half[j].y, z))
 	return pts
 
+const MODEL := "res://assets/car.glb"
+
 func build(color: Color, police := false, plate := "") -> void:
+	if police and ResourceLoader.exists(MODEL):
+		_build_model(plate)
+		return
 	var shader := Shader.new()
 	shader.code = PAINT
 	var paint := ShaderMaterial.new()
@@ -230,7 +235,10 @@ func _police(black: Material) -> void:
 		t.position = Vector3(side * 0.93, 0.71, 0.15)
 		t.rotation.y = side * PI * 0.5
 		add_child(t)
-	_box(Vector3(1.3, 0.05, 0.32), black, Vector3(0, 1.555, -0.3))
+	_police_bar(black, 1.555, -0.3)
+
+func _police_bar(black: Material, y: float, z: float) -> void:
+	_box(Vector3(1.3, 0.05, 0.32), black, Vector3(0, y, z))
 	for side in [-1.0, 1.0]:
 		var col := Color(1.0, 0.03, 0.03) if side > 0 else Color(0.03, 0.15, 1.0)
 		for dz in [0.08, -0.08]:
@@ -238,9 +246,9 @@ func _police(black: Material) -> void:
 			m.emission_enabled = true
 			m.emission = col
 			m.emission_energy_multiplier = 0.0
-			_box(Vector3(0.56, 0.12, 0.14), m, Vector3(side * 0.33, 1.64, -0.3 + dz))
+			_box(Vector3(0.56, 0.12, 0.14), m, Vector3(side * 0.33, y + 0.085, z + dz))
 			var l := OmniLight3D.new()
-			l.position = Vector3(side * 0.5, 1.95, -0.3 + dz * 4.0)
+			l.position = Vector3(side * 0.5, y + 0.4, z + dz * 4.0)
 			l.light_color = col
 			l.light_energy = 0.0
 			l.omni_range = 13.0
@@ -269,3 +277,73 @@ func animate(speed: float, steer: float, braking: bool, night: bool, d: float) -
 		p.rotation.y = steer
 	brake_mat.emission_energy_multiplier = 3.5 if braking else (0.9 if night else 0.2)
 	head_mat.emission_energy_multiplier = 3.0 if night else 0.3
+
+# патрульная машина из готовой модели
+func _build_model(plate: String) -> void:
+	var model: Node3D = load(MODEL).instantiate()
+	add_child(model)
+	var box := _aabb(model)
+	var along_x := box.size.x > box.size.z
+	var k := 4.7 / maxf(box.size.x, box.size.z)
+	var holder := Basis(Vector3.UP, PI * 0.5 if along_x else 0.0).scaled(Vector3.ONE * k)
+	var c := holder * box.get_center()
+	var low := box.position.y * k
+	model.transform = Transform3D(holder, Vector3(-c.x, -low, -c.z))
+	_repaint(model)
+	for n in _all(model):
+		var low_name := String(n.name).to_lower()
+		if n is Node3D and low_name.contains("wheel") and not String(n.get_parent().name).to_lower().contains("wheel"):
+			if not low_name.contains("steer"):
+				wheels.append(n)
+	var top := box.size.y * k
+	var black := _m(Color(0.015, 0.015, 0.017), 0.8)
+	head_mat = _m(Color(0.9, 0.93, 1.0), 0.1, 0.5, 0.3)
+	brake_mat = _m(Color(0.6, 0.01, 0.01), 0.2, 0.2, 0.3)
+	_police_bar(black, top + 0.06, -0.25)
+	var half := (box.size.z if along_x else box.size.x) * k * 0.5
+	for side in [-1.0, 1.0]:
+		var t := Label3D.new()
+		t.text = "ДПС  ПОЛИЦИЯ"
+		t.font_size = 72
+		t.pixel_size = 0.0022
+		t.modulate = Color(0.03, 0.12, 0.55)
+		t.outline_modulate = Color.WHITE
+		t.position = Vector3(side * (half + 0.01), top * 0.52, 0.1)
+		t.rotation.y = side * PI * 0.5
+		add_child(t)
+
+func _all(n: Node) -> Array:
+	var out: Array = [n]
+	for c in n.get_children():
+		out.append_array(_all(c))
+	return out
+
+func _aabb(root: Node3D) -> AABB:
+	var out := AABB()
+	var first := true
+	for n in _all(root):
+		if n is MeshInstance3D:
+			var xf: Transform3D = n.transform
+			var p: Node = n.get_parent()
+			while p != root:
+				xf = p.transform * xf
+				p = p.get_parent()
+			var b: AABB = xf * n.get_aabb()
+			out = b if first else out.merge(b)
+			first = false
+	return out
+
+# белая служебная окраска вместо заводского цвета кузова
+func _repaint(root: Node3D) -> void:
+	for n in _all(root):
+		if not (n is MeshInstance3D):
+			continue
+		for i in n.mesh.get_surface_count():
+			var m: Material = n.get_active_material(i)
+			if m is BaseMaterial3D and String(m.resource_name).to_lower().contains("paint"):
+				var w: BaseMaterial3D = m.duplicate()
+				w.albedo_texture = null
+				w.albedo_color = Color(0.86, 0.88, 0.9)
+				w.metallic = 0.4
+				w.roughness = 0.3
+				n.set_surface_override_material(i, w)
