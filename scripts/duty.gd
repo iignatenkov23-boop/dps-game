@@ -49,7 +49,7 @@ func start(m: String) -> void:
 	else:
 		main.car.position = Vector3(28.0, 0, 3.5)
 		main.yaw = PI * 0.5
-		radio("Экипаж ноль один, заступили на патрулирование.")
+		radio("%s, экипаж ноль один заступил на патрулирование." % main.career.rank())
 	main.car.rotation.y = main.yaw
 	main._camera(10.0)
 
@@ -61,6 +61,7 @@ func cancel() -> void:
 	_crashed.clear()
 	if wanted != null:
 		wanted.stolen = false
+		wanted.armed = false
 	wanted = null
 	kind = ""
 	dest = null
@@ -96,7 +97,11 @@ func make_call(k: String) -> bool:
 		radio("Экипажу ноль один: дорожно-транспортное происшествие, два автомобиля. Выезжайте.")
 	else:
 		wanted = free[randi() % free.size()]
-		if k == "stolen":
+		if k == "armed":
+			wanted.armed = true
+			title = "Вооружённый"
+			radio("Внимание! Водитель автомобиля %s вооружён. Соблюдать осторожность." % wanted.plate)
+		elif k == "stolen":
 			wanted.stolen = true
 			title = "Угон"
 			radio("Ориентировка: угнан автомобиль, номер %s. Задержать." % wanted.plate)
@@ -146,7 +151,7 @@ func step(d: float) -> void:
 			_wait -= d
 			if _wait <= 0.0:
 				_wait = 30.0
-				make_call(["crash", "stolen", "drunk"][randi() % 3])
+				make_call(["crash", "stolen", "drunk", "armed"][randi() % 4])
 	else:
 		_feed -= d
 		if _feed <= 0.0:

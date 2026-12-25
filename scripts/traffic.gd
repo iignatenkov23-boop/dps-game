@@ -56,12 +56,14 @@ func _spawn(i: int) -> void:
 	node.set_script(CarScript)
 	add_child(node)
 	var plate := "%s %03d %s%s 77" % ["АВЕКМНОРСТУХ"[rng.randi() % 12], rng.randi_range(1, 999), "АВЕКМНОРСТУХ"[rng.randi() % 12], "АВЕКМНОРСТУХ"[rng.randi() % 12]]
-	node.build(COLORS[i % COLORS.size()], false, plate)
+	var types := ["sedan", "sedan", "hatch", "suv", "sedan", "hatch", "van", "suv"]
+	var type: String = types[i % types.size()]
+	node.build(Color(0.85, 0.85, 0.83) if type == "van" else COLORS[(i * 3) % COLORS.size()], false, plate, type)
 	node.position = pos
 	var speeder := i % 5 == 0
-	var c := {"node": node, "dir": d, "speed": 0.0, "cruise": rng.randf_range(21.0, 25.0) if speeder else rng.randf_range(11.0, 15.0),
+	var c := {"node": node, "dir": d, "speed": 0.0, "cruise": rng.randf_range(23.5, 31.0) if speeder else rng.randf_range(11.0, 15.0),
 		"mode": "drive", "lane": LANE, "curve": [], "t": 0.0, "len": 0.0, "speeder": speeder, "plate": plate,
-		"name": NAMES[rng.randi() % NAMES.size()], "license": rng.randf() > 0.1, "osago": rng.randf() > 0.14,
+		"name": NAMES[rng.randi() % NAMES.size()], "license": rng.randf() > 0.1, "deprived": rng.randf() < 0.4, "ran_red": false, "armed": false, "flat": false, "top": 0, "type": type, "osago": rng.randf() > 0.14,
 		"drunk": rng.randf() < 0.09, "fled": false, "stolen": false, "wait": 0.0}
 	node.rotation.y = atan2(d.x, d.z)
 	cars.append(c)
@@ -119,6 +121,7 @@ func _drive(c: Dictionary, dt: float, player_pos: Vector3) -> void:
 			c.lane = move_toward(c.lane, 5.6, dt * 1.6)
 			if c.lane > 5.4:
 				want = 0.0
+	c.top = maxi(c.top, roundi(c.speed * 3.6))
 	c.speed = move_toward(c.speed, want, (16.0 if want < c.speed else 4.5) * dt)
 	if mode == "pull" and c.speed < 0.2 and c.lane > 5.0:
 		c.mode = "stopped"
@@ -152,6 +155,8 @@ func _drive(c: Dictionary, dt: float, player_pos: Vector3) -> void:
 func _turn(c: Dictionary, dist: float) -> void:
 	var d: Vector3 = c.dir
 	var pos: Vector3 = c.node.position
+	if c.speeder and not green(d):
+		c.ran_red = true
 	var center := pos + d * dist
 	center -= right_of(d) * (center.dot(right_of(d)) - roundf(center.dot(right_of(d)) / world.BLOCK) * world.BLOCK)
 	var opts: Array = []

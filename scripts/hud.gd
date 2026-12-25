@@ -4,6 +4,7 @@ extends Control
 signal pressed(id: String)
 
 var main: Node
+const Protocol := preload("res://scripts/protocol.gd")
 var held := {}
 var doc := {}
 var menu := false
@@ -21,19 +22,42 @@ func say(t: String, sec := 4.0) -> void:
 
 func rects() -> Dictionary:
 	var v := get_viewport_rect().size
+	var cx := v.x * 0.5
 	if menu:
-		return {"patrol": Rect2(v.x * 0.5 - 330, v.y * 0.5 - 40, 320, 130), "post": Rect2(v.x * 0.5 + 10, v.y * 0.5 - 40, 320, 130)}
+		return {"patrol": Rect2(cx - 330, v.y * 0.5 - 40, 320, 130), "post": Rect2(cx + 10, v.y * 0.5 - 40, 320, 130)}
 	if not doc.is_empty():
-		var x := v.x * 0.5 - 330.0
-		return {"fine": Rect2(x, 520, 210, 80), "detain": Rect2(x + 225, 520, 210, 80), "release": Rect2(x + 450, 520, 210, 80)}
+		if doc.stage == "check":
+			return {"protocol": Rect2(cx - 300, 560, 290, 80), "release": Rect2(cx + 10, 560, 290, 80)}
+		var d := {}
+		var i := 0
+		for k in Protocol.ARTICLES:
+			d["art_" + k] = Rect2(cx - 420 + (i % 2) * 425, 180 + (i / 2) * 84, 415, 76)
+			i += 1
+		var ids := ["fine", "suspend", "detain", "release"]
+		for n in 4:
+			d[ids[n]] = Rect2(cx - 420 + n * 212, 575, 204, 80)
+		return d
+	var foot: Node = main.foot
 	var r := {
 		"left": Rect2(24, v.y - 170, 150, 140), "right": Rect2(190, v.y - 170, 150, 140),
 		"brake": Rect2(v.x - 350, v.y - 150, 150, 120), "gas": Rect2(v.x - 180, v.y - 200, 150, 170),
-		"hand": Rect2(v.x - 350, v.y - 260, 150, 90), "menu": Rect2(v.x - 536, 16, 120, 60),
-		"sgu": Rect2(v.x - 140, 16, 120, 60), "cam": Rect2(v.x - 272, 16, 120, 60), "night": Rect2(v.x - 404, 16, 120, 60),
+		"hand": Rect2(v.x - 350, v.y - 260, 150, 90), "weapon": Rect2(190, v.y - 260, 150, 80),
+		"menu": Rect2(v.x - 536, 16, 120, 60), "night": Rect2(v.x - 404, 16, 120, 60),
+		"cam": Rect2(v.x - 272, 16, 120, 60), "sgu": Rect2(v.x - 140, 16, 120, 60),
 	}
+	if foot.on_foot:
+		r.erase("sgu")
+		r.erase("cam")
+		r["shout"] = Rect2(v.x - 540, v.y - 150, 160, 120)
+		r["baton"] = Rect2(v.x - 540, v.y - 260, 160, 90)
+		if foot.pos.distance_to(main.car.position) < 4.0:
+			r["exit"] = Rect2(24, v.y - 260, 150, 80)
+	elif absf(main.speed) < 1.0:
+		r["exit"] = Rect2(24, v.y - 260, 150, 80)
+	if foot.drawn:
+		r["fire"] = Rect2(v.x - 180, v.y - 315, 150, 100)
 	if main.action_label() != "":
-		r["action"] = Rect2(v.x * 0.5 - 170, v.y - 130, 340, 90)
+		r["action"] = Rect2(cx - 170, v.y - 130, 340, 90)
 	return r
 
 func _input(e: InputEvent) -> void:
@@ -66,38 +90,62 @@ func _text(p: Vector2, t: String, sz: int, col := Color.WHITE, center := false) 
 
 func _draw() -> void:
 	var v := get_viewport_rect().size
+	var foot: Node = main.foot
 	var labels := {"left": "◀", "right": "▶", "brake": "ТОРМОЗ", "gas": "ГАЗ", "sgu": "СГУ", "cam": "КАМЕРА",
-		"night": "ДЕНЬ/НОЧЬ", "hand": "РУЧНИК", "menu": "МЕНЮ", "patrol": "ПАТРУЛЬ", "post": "СТАЦ. ПОСТ", "action": main.action_label(), "fine": "ШТРАФ", "detain": "ЗАДЕРЖАТЬ", "release": "ОТПУСТИТЬ"}
+		"night": "ДЕНЬ/НОЧЬ", "hand": "РУЧНИК", "menu": "МЕНЮ", "patrol": "ПАТРУЛЬ", "post": "СТАЦ. ПОСТ", "action": main.action_label(), "fine": "ВЫПИСАТЬ", "detain": "ЗАДЕРЖАТЬ", "release": "ОТПУСТИТЬ",
+		"suspend": "ОТСТРАНИТЬ", "protocol": "СОСТАВИТЬ ПРОТОКОЛ", "exit": "СЕСТЬ" if foot.on_foot else "ВЫЙТИ",
+		"weapon": "КОБУРА" if foot.drawn else "ОРУЖИЕ", "fire": "ОГОНЬ %d" % foot.ammo, "shout": "КРИК", "baton": "ЖЕЗЛ"}
+	if foot.on_foot:
+		labels.merge({"gas": "ВПЕРЁД", "brake": "НАЗАД", "hand": "БЕГ"}, true)
+	for k in Protocol.ARTICLES:
+		labels["art_" + k] = Protocol.ARTICLES[k][0] + "\n" + Protocol.ARTICLES[k][1]
 	if menu:
 		draw_rect(Rect2(Vector2.ZERO, v), Color(0.02, 0.03, 0.07, 0.72))
 		_text(Vector2(v.x * 0.5, v.y * 0.5 - 150), "СИМУЛЯТОР ДПС", 64, Color.WHITE, true)
 		_text(Vector2(v.x * 0.5, v.y * 0.5 - 90), "Выберите смену", 30, Color(0.7, 0.8, 1.0), true)
+		_text(Vector2(v.x * 0.5, v.y * 0.5 + 230), main.career.summary(), 22, Color(1.0, 0.9, 0.5), true)
 		_text(Vector2(v.x * 0.5, v.y * 0.5 + 150), "Патруль: вызовы дежурной части и нарушители в городе", 22, Color.WHITE, true)
 		_text(Vector2(v.x * 0.5, v.y * 0.5 + 184), "Пост: останавливайте жезлом, уезжающих догоняйте", 22, Color.WHITE, true)
 		_text(Vector2(v.x * 0.5, v.y - 12), "Модель авто: E. Chadwick, CC BY 4.0. Текстуры и небо: Poly Haven, CC0", 14, Color(1, 1, 1, 0.6), true)
 	if not doc.is_empty():
-		var x := v.x * 0.5 - 350.0
-		draw_rect(Rect2(x, 90, 700, 530), Color(0.05, 0.07, 0.11, 0.96))
-		var y := 140.0
-		for line in doc.lines:
-			_text(Vector2(x + 30, y), line, 28)
-			y += 44.0
+		draw_rect(Rect2(v.x * 0.5 - 450, 70, 900, 610), Color(0.05, 0.07, 0.11, 0.97))
+		if doc.stage == "check":
+			var y := 130.0
+			for line in doc.lines:
+				_text(Vector2(v.x * 0.5 - 400, y), line, 28)
+				y += 52.0
+		else:
+			_text(Vector2(v.x * 0.5, 115), "ПРОТОКОЛ ОБ АДМИНИСТРАТИВНОМ ПРАВОНАРУШЕНИИ", 26, Color.WHITE, true)
+			_text(Vector2(v.x * 0.5, 155), "Отметьте статьи КоАП и выберите меру", 22, Color(0.7, 0.8, 1.0), true)
 	var rs := rects()
 	for k in rs:
 		var r: Rect2 = rs[k]
 		var s := StyleBoxFlat.new()
-		s.bg_color = Color(0.9, 0.75, 0.2, 0.75) if held.has(k) else Color(0.05, 0.06, 0.09, 0.6)
+		var on: bool = held.has(k)
+		if k.begins_with("art_"):
+			on = doc.picked.has(k.substr(4))
+		s.bg_color = Color(0.75, 0.55, 0.1, 0.85) if on else Color(0.08, 0.1, 0.16, 0.65)
 		s.set_corner_radius_all(18)
 		s.set_border_width_all(2)
 		s.border_color = Color(1, 1, 1, 0.35)
 		draw_style_box(s, r)
 		var sz := 44 if k == "left" or k == "right" else 22
-		_text(r.get_center() + Vector2(0, sz * 0.35), labels[k], sz, Color.WHITE, true)
+		var parts: PackedStringArray = String(labels[k]).split("\n")
+		if parts.size() > 1:
+			_text(r.get_center() + Vector2(0, -6), parts[0], 20, Color.WHITE, true)
+			_text(r.get_center() + Vector2(0, 24), parts[1], 18, Color(1.0, 0.9, 0.5), true)
+		else:
+			_text(r.get_center() + Vector2(0, sz * 0.35), labels[k], sz, Color.WHITE, true)
 	if message != "":
 		_text(Vector2(v.x * 0.5, 160), message, 24, Color(1.0, 0.9, 0.4), true)
-	if menu:
+	if menu or not doc.is_empty():
 		return
-	_text(Vector2(v.x * 0.5, v.y - 180), "%d км/ч" % roundi(absf(main.speed) * 3.6), 44, Color.WHITE, true)
+	_text(Vector2(250, 142), "%s · машина %d%%" % [main.career.rank(), roundi(main.health)], 20, Color(1.0, 0.5, 0.4) if main.health < 50.0 else Color.WHITE)
+	if foot.drawn:
+		var c := v * 0.5
+		draw_arc(c + Vector2(0, -30), 9.0, 0.0, TAU, 20, Color(1, 1, 1, 0.8), 2.0)
+	if not foot.on_foot:
+		_text(Vector2(v.x * 0.5, v.y - 180), "%d км/ч" % roundi(absf(main.speed) * 3.6), 44, Color.WHITE, true)
 	_text(Vector2(250, 40), "Очки: %d   Остановок: %d" % [main.score, main.stops], 24)
 	if main.radar_text != "":
 		_text(Vector2(250, 74), main.radar_text, 22, Color(0.5, 1.0, 0.6))
@@ -125,6 +173,8 @@ func _map(r: Rect2) -> void:
 		draw_circle(to.call(car.node.position), 5.0 if hot else 2.5, Color(1.0, 0.2, 0.15) if hot else Color(0.8, 0.8, 0.8))
 	if main.duty.dest != null:
 		draw_circle(to.call(main.duty.dest), 7.0, Color(1.0, 0.55, 0.1))
+	if main.foot.on_foot:
+		draw_circle(to.call(main.foot.pos), 4.0, Color(0.3, 1.0, 0.3))
 	var me: Vector2 = to.call(main.car.position)
 	var f := Vector2(-sin(main.yaw), -cos(main.yaw))
 	draw_colored_polygon(PackedVector2Array([me + f * 9, me + f.rotated(2.5) * 7, me + f.rotated(-2.5) * 7]), Color(0.2, 0.8, 1.0))

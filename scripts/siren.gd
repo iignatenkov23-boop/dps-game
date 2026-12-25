@@ -15,6 +15,9 @@ var _t := 0.0
 var _ph := 0.0
 var _ph2 := 0.0
 var _manual_f := 0.0
+var _horn_on := false
+var _horn: AudioStreamPlayer
+var _tail: AudioStreamPlayer
 
 func _ready() -> void:
 	var gen := AudioStreamGenerator.new()
@@ -26,6 +29,17 @@ func _ready() -> void:
 	add_child(_player)
 	_player.play()
 	_playback = _player.get_stream_playback()
+	# настоящий air horn из записи пользователя
+	var loop: AudioStreamWAV = load("res://sound/horn.wav")
+	loop.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	loop.loop_begin = 5953
+	loop.loop_end = 16184
+	_horn = AudioStreamPlayer.new()
+	_horn.stream = loop
+	add_child(_horn)
+	_tail = AudioStreamPlayer.new()
+	_tail.stream = load("res://sound/horn_tail.wav")
+	add_child(_tail)
 
 func start_tone(n: String) -> void:
 	tone = n
@@ -37,6 +51,15 @@ func press_manual() -> void:
 		_manual_f = 500.0
 
 func _process(_d: float) -> void:
+	var h := horn and power
+	if h != _horn_on:
+		_horn_on = h
+		if h:
+			_tail.stop()
+			_horn.play()
+		else:
+			_horn.stop()
+			_tail.play()
 	var n := _playback.get_frames_available()
 	for i in n:
 		var s := _sample(1.0 / RATE)
@@ -57,9 +80,7 @@ func _sample(dt: float) -> float:
 		if _manual_f < 450.0:
 			_manual_f = 0.0
 	if horn:
-		_ph = fmod(_ph + 370.0 * dt, 1.0)
-		_ph2 = fmod(_ph2 + 466.0 * dt, 1.0)
-		return (_horn_wave(_ph) + _horn_wave(_ph2)) * 0.45
+		return 0.0
 	var f := 0.0
 	if _manual_f > 0.0:
 		f = _manual_f

@@ -1,0 +1,45 @@
+extends Node
+# Звания и статистика, сохраняются на телефоне.
+
+const PATH := "user://career.cfg"
+const RANKS := [["Младший лейтенант", 0], ["Лейтенант", 600], ["Старший лейтенант", 1800],
+	["Капитан", 4000], ["Майор", 8000], ["Подполковник", 14000], ["Полковник", 22000]]
+
+var xp := 0
+var protocols := 0
+var arrests := 0
+var shifts := 0
+var persist := true
+
+func _ready() -> void:
+	var c := ConfigFile.new()
+	if c.load(PATH) == OK:
+		xp = int(c.get_value("career", "xp", 0))
+		protocols = int(c.get_value("career", "protocols", 0))
+		arrests = int(c.get_value("career", "arrests", 0))
+		shifts = int(c.get_value("career", "shifts", 0))
+
+func save() -> void:
+	if not persist:
+		return
+	var c := ConfigFile.new()
+	c.set_value("career", "xp", xp)
+	c.set_value("career", "protocols", protocols)
+	c.set_value("career", "arrests", arrests)
+	c.set_value("career", "shifts", shifts)
+	c.save(PATH)
+
+func rank_index() -> int:
+	var k := 0
+	for i in RANKS.size():
+		if xp >= int(RANKS[i][1]):
+			k = i
+	return k
+
+func rank() -> String:
+	return RANKS[rank_index()][0]
+
+func summary() -> String:
+	var i := rank_index()
+	var next := "" if i == RANKS.size() - 1 else " из %d" % int(RANKS[i + 1][1])
+	return "%s · опыт %d%s · протоколов %d · задержаний %d · смен %d" % [rank(), xp, next, protocols, arrests, shifts]

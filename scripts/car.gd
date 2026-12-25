@@ -38,6 +38,30 @@ const CABIN := [[-1.72, 0.84, 0.7, 1.08], [-1.2, 0.85, 0.66, 1.4], [-0.6, 0.86, 
 const AXLE := 1.45
 const RADIUS := 0.36
 
+# тип -> [масштаб длины, добавка высоты кузова, крыша (высота), сдвиг задней части салона]
+const TYPES := {
+	"sedan": {"body": BODY, "cabin": CABIN},
+	"hatch": {"body": [[-2.02, 0.68, 0.86], [-1.96, 0.84, 1.02], [-1.7, 0.89, 1.06], [-0.6, 0.91, 1.03], [0.4, 0.91, 1.0],
+			[1.05, 0.9, 0.99], [1.55, 0.89, 0.92], [2.0, 0.84, 0.8], [2.14, 0.62, 0.62]],
+		"cabin": [[-2.0, 0.83, 0.7, 1.05], [-1.78, 0.85, 0.66, 1.45], [-0.8, 0.86, 0.65, 1.55], [0.05, 0.86, 0.65, 1.52],
+			[0.5, 0.85, 0.66, 1.36], [1.12, 0.82, 0.7, 0.99]], "axle": 1.35},
+	"suv": {"body": [[-2.3, 0.8, 1.0], [-2.24, 0.93, 1.22], [-1.45, 0.96, 1.25], [-0.6, 0.96, 1.2], [0.4, 0.96, 1.18],
+			[1.05, 0.95, 1.17], [1.6, 0.94, 1.12], [2.1, 0.9, 1.0], [2.3, 0.7, 0.8]],
+		"cabin": [[-2.26, 0.9, 0.76, 1.24], [-2.05, 0.9, 0.74, 1.82], [-0.7, 0.91, 0.73, 1.9], [0.1, 0.91, 0.73, 1.86],
+			[0.55, 0.9, 0.74, 1.7], [1.1, 0.87, 0.78, 1.18]], "radius": 0.42, "clear": 0.42},
+	"van": {"body": [[-2.7, 0.9, 1.1], [-2.65, 0.99, 1.25], [-1.0, 1.0, 1.25], [0.6, 1.0, 1.22], [1.5, 0.99, 1.2],
+			[2.2, 0.95, 1.08], [2.55, 0.86, 0.86], [2.62, 0.7, 0.7]],
+		"cabin": [[-2.68, 0.98, 0.93, 1.23], [-2.6, 0.98, 0.93, 2.3], [0.4, 0.98, 0.93, 2.32], [1.0, 0.97, 0.9, 2.22],
+			[1.45, 0.96, 0.86, 1.9], [2.0, 0.92, 0.84, 1.18]], "axle": 1.75, "clear": 0.42},
+}
+var kind := "sedan"
+var axle := AXLE
+var radius := RADIUS
+var clear := 0.3
+var body: Array = BODY
+var cabin: Array = CABIN
+var half_len := 2.34
+
 func _m(col: Color, rough := 0.6, metal := 0.0, emit := 0.0) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.albedo_color = col
@@ -74,21 +98,21 @@ func _commit(st: SurfaceTool, m: Material) -> void:
 	_add(st.commit(), m, Vector3.ZERO)
 
 func _bottom(z: float) -> float:
-	var y := 0.3
-	for a in [-AXLE, AXLE]:
+	var y := clear
+	for a in [-axle, axle]:
 		var d: float = absf(z - a)
-		var r := RADIUS + 0.09
+		var r: float = radius + 0.09
 		if d < r:
-			y = maxf(y, RADIUS + sqrt(r * r - d * d))
+			y = maxf(y, radius + sqrt(r * r - d * d))
 	return y
 
 func _section(z: float) -> Array:
 	var i := 0
-	while i < BODY.size() - 2 and z > BODY[i + 1][0]:
+	while i < body.size() - 2 and z > body[i + 1][0]:
 		i += 1
-	var k := clampf((z - BODY[i][0]) / (BODY[i + 1][0] - BODY[i][0]), 0.0, 1.0)
-	var w := lerpf(BODY[i][1], BODY[i + 1][1], k)
-	var top := lerpf(BODY[i][2], BODY[i + 1][2], k)
+	var k := clampf((z - body[i][0]) / (body[i + 1][0] - body[i][0]), 0.0, 1.0)
+	var w := lerpf(body[i][1], body[i + 1][1], k)
+	var top := lerpf(body[i][2], body[i + 1][2], k)
 	var lo := minf(_bottom(z), top - 0.1)
 	var pts := []
 	var half := [Vector2(w * 0.9, lo), Vector2(w * 0.99, lo + (top - lo) * 0.25), Vector2(w, lo + (top - lo) * 0.62),
@@ -101,7 +125,15 @@ func _section(z: float) -> Array:
 
 const MODEL := "res://assets/car.glb"
 
-func build(color: Color, police := false, plate := "") -> void:
+func build(color: Color, police := false, plate := "", type := "sedan") -> void:
+	kind = type
+	var t: Dictionary = TYPES[type]
+	body = t.body
+	cabin = t.cabin
+	axle = t.get("axle", AXLE)
+	radius = t.get("radius", RADIUS)
+	clear = t.get("clear", 0.3)
+	half_len = body[body.size() - 1][0]
 	if police and ResourceLoader.exists(MODEL):
 		_build_model(plate)
 		return
@@ -112,20 +144,22 @@ func build(color: Color, police := false, plate := "") -> void:
 	paint.set_shader_parameter("color", color)
 	paint.set_shader_parameter("stripe", Color(0.02, 0.1, 0.5))
 	paint.set_shader_parameter("police", 1.0 if police else 0.0)
-	var glass := _m(Color(0.03, 0.05, 0.08), 0.04, 0.85)
+	var glass := _m(Color(0.1, 0.16, 0.22, 0.5), 0.03, 0.6)
+	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	var black := _m(Color(0.015, 0.015, 0.017), 0.8)
 	var chrome := _m(Color(0.78, 0.8, 0.83), 0.18, 1.0)
 
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var n := 56
-	var prev := _section(-2.34)
+	var rear: float = body[0][0]
+	var prev := _section(rear)
 	for i in range(1, n + 1):
-		var cur := _section(lerpf(-2.34, 2.34, float(i) / n))
+		var cur := _section(lerpf(rear, half_len, float(i) / n))
 		for j in cur.size() - 1:
 			_quad(st, prev[j], cur[j], cur[j + 1], prev[j + 1])
 		prev = cur
-	for z in [-2.34, 2.34]:
+	for z in [rear, half_len]:
 		var s := _section(z)
 		for j in s.size() - 1:
 			if z < 0:
@@ -138,59 +172,76 @@ func build(color: Color, police := false, plate := "") -> void:
 	roof.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var win := SurfaceTool.new()
 	win.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in CABIN.size() - 1:
-		var a: Array = CABIN[i]
-		var b: Array = CABIN[i + 1]
+	var belt: float = cabin[cabin.size() - 1][3] - 0.02
+	for i in cabin.size() - 1:
+		var a: Array = cabin[i]
+		var b: Array = cabin[i + 1]
 		var at := func(s: Array, side: float, top: bool) -> Vector3:
-			return Vector3(side * (s[2] if top else s[1]), s[3] if top else 0.97, s[0])
+			return Vector3(side * (s[2] if top else s[1]), s[3] if top else belt, s[0])
 		for side in [-1.0, 1.0]:
 			if side > 0:
 				_quad(win, at.call(a, side, false), at.call(b, side, false), at.call(b, side, true), at.call(a, side, true))
 			else:
 				_quad(win, at.call(b, side, false), at.call(a, side, false), at.call(a, side, true), at.call(b, side, true))
-		var sloped := i == 0 or i == CABIN.size() - 2
+		var sloped := i == 0 or i == cabin.size() - 2
 		_quad(win if sloped else roof, at.call(a, 1.0, true), at.call(b, 1.0, true), at.call(b, -1.0, true), at.call(a, -1.0, true))
 	_commit(win, glass)
 	_commit(roof, paint)
 	# стойки и рамки стёкол
 	for side in [-1.0, 1.0]:
-		for i in CABIN.size() - 1:
-			_bar(Vector3(side * CABIN[i][2], CABIN[i][3], CABIN[i][0]), Vector3(side * CABIN[i + 1][2], CABIN[i + 1][3], CABIN[i + 1][0]), 0.075, paint)
-		_bar(Vector3(side * 0.855, 0.98, -0.3), Vector3(side * 0.65, 1.52, -0.3), 0.085, black)
+		for i in cabin.size() - 1:
+			_bar(Vector3(side * cabin[i][2], cabin[i][3], cabin[i][0]), Vector3(side * cabin[i + 1][2], cabin[i + 1][3], cabin[i + 1][0]), 0.075, paint)
+		_bar(Vector3(side * (cabin[2][1] - 0.005), belt + 0.01, cabin[2][0] + 0.3), Vector3(side * cabin[2][2], cabin[2][3], cabin[2][0] + 0.3), 0.085, black)
 		_box(Vector3(0.22, 0.13, 0.12), paint if not police else black, Vector3(side * 0.99, 1.07, 0.92))
 		for z in [-0.75, 0.35]:
 			_box(Vector3(0.02, 0.035, 0.17), chrome, Vector3(side * 0.915, 0.9, z))
 		_box(Vector3(0.008, 0.6, 0.012), black, Vector3(side * 0.912, 0.68, -0.3))
 		_box(Vector3(0.008, 0.55, 0.012), black, Vector3(side * 0.912, 0.68, 0.82))
 		_box(Vector3(0.06, 0.12, 1.9), black, Vector3(side * 0.85, 0.34, 0))
-	# днище и арки
-	_box(Vector3(1.5, 0.12, 4.3), black, Vector3(0, 0.36, 0))
+	# днище, салон и водитель
+	_box(Vector3(1.5, 0.12, half_len * 1.8), black, Vector3(0, clear + 0.06, 0))
+	var seat_z: float = cabin[cabin.size() - 1][0] - 1.15
+	for sx in [-0.42, 0.42]:
+		_box(Vector3(0.5, 0.7, 0.16), black, Vector3(sx, belt + 0.02, seat_z - 0.22))
+	var skin := _m(Color(0.62, 0.45, 0.36), 0.8)
+	var coat := _m(Color(0.12, 0.14, 0.2), 0.9)
+	_box(Vector3(0.42, 0.42, 0.24), coat, Vector3(0.42, belt + 0.02, seat_z))
+	var head := SphereMesh.new()
+	head.radius = 0.13
+	head.height = 0.28
+	_add(head, skin, Vector3(0.42, belt + 0.34, seat_z))
 	head_mat = _m(Color(0.9, 0.93, 1.0), 0.08, 0.6, 0.6)
 	brake_mat = _m(Color(0.6, 0.01, 0.01), 0.15, 0.2, 0.6)
 	for side in [-1.0, 1.0]:
-		_box(Vector3(0.42, 0.11, 0.1), head_mat, Vector3(side * 0.52, 0.66, 2.3))
-		_box(Vector3(0.44, 0.15, 0.08), brake_mat, Vector3(side * 0.54, 0.84, -2.32))
-	_box(Vector3(0.62, 0.17, 0.08), black, Vector3(0, 0.64, 2.33))
+		_box(Vector3(0.42, 0.11, 0.1), head_mat, Vector3(side * 0.52, 0.66, half_len - 0.04))
+		_box(Vector3(0.44, 0.15, 0.08), brake_mat, Vector3(side * 0.54, 0.84, rear + 0.02))
+	_box(Vector3(0.62, 0.17, 0.08), black, Vector3(0, 0.64, half_len - 0.01))
 	for i in 3:
-		_box(Vector3(0.6, 0.012, 0.02), chrome, Vector3(0, 0.59 + i * 0.05, 2.375))
-	_box(Vector3(1.3, 0.14, 0.08), black, Vector3(0, 0.42, 2.3))
-	_box(Vector3(1.4, 0.14, 0.08), black, Vector3(0, 0.45, -2.31))
-	for z in [2.385, -2.38]:
-		_box(Vector3(0.52, 0.11, 0.012), _m(Color(0.92, 0.92, 0.9), 0.4), Vector3(0, 0.48 if z > 0 else 0.68, z))
+		_box(Vector3(0.6, 0.012, 0.02), chrome, Vector3(0, 0.59 + i * 0.05, half_len + 0.035))
+	_box(Vector3(1.3, 0.14, 0.08), black, Vector3(0, 0.42, half_len - 0.04))
+	_box(Vector3(1.4, 0.14, 0.08), black, Vector3(0, 0.45, rear + 0.03))
+	for z in [half_len + 0.045, rear - 0.04]:
+		var y := 0.48 if z > 0 else 0.68
+		_box(Vector3(0.52, 0.11, 0.012), _m(Color(0.92, 0.92, 0.9), 0.4), Vector3(0, y, z))
 		var l := Label3D.new()
 		l.text = plate
 		l.font_size = 40
 		l.pixel_size = 0.0021
 		l.modulate = Color.BLACK
 		l.outline_size = 0
-		l.position = Vector3(0, 0.48 if z > 0 else 0.68, z + 0.009 * signf(z))
+		l.position = Vector3(0, y, z + 0.009 * signf(z))
 		l.rotation.y = 0.0 if z > 0 else PI
+		l.visibility_range_end = 35.0
 		add_child(l)
 	for sx in [-1.0, 1.0]:
 		for sz in [-1.0, 1.0]:
-			_wheel(Vector3(sx * 0.82, RADIUS, sz * AXLE), sx, sz > 0, black, chrome)
+			_wheel(Vector3(sx * (body[3][1] - 0.09), radius, sz * axle), sx, sz > 0, black, chrome)
 	if police:
 		_police(black)
+	for w in wheels:
+		w.scale = Vector3.ONE * (radius / RADIUS)
+		_merge(w)
+	_merge(self)
 
 func _bar(a: Vector3, b: Vector3, th: float, m: Material) -> void:
 	var mi := _box(Vector3(th, th, a.distance_to(b) + 0.03), m, (a + b) * 0.5)
@@ -372,3 +423,97 @@ func _repaint(root: Node3D) -> void:
 				w.metallic = 0.4
 				w.roughness = 0.3
 				n.set_surface_override_material(i, w)
+
+# все неподвижные меши с одним материалом склеиваются в один — меньше вызовов отрисовки
+func _merge(parent: Node3D) -> void:
+	var groups := {}
+	for ch in parent.get_children():
+		if not (ch is MeshInstance3D) or ch.material_override == null:
+			continue
+		var m: Material = ch.material_override
+		if not groups.has(m):
+			groups[m] = {"v": PackedVector3Array(), "n": PackedVector3Array(), "i": PackedInt32Array()}
+		var g: Dictionary = groups[m]
+		var xf: Transform3D = ch.transform
+		var nb: Basis = xf.basis.inverse().transposed()
+		for s in ch.mesh.get_surface_count():
+			var a: Array = ch.mesh.surface_get_arrays(s)
+			var verts: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+			var norms: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+			var base: int = g.v.size()
+			for k in verts.size():
+				g.v.push_back(xf * verts[k])
+				g.n.push_back((nb * norms[k]).normalized())
+			var idx = a[Mesh.ARRAY_INDEX]
+			if idx == null or idx.size() == 0:
+				for k in verts.size():
+					g.i.push_back(base + k)
+			else:
+				for k in idx:
+					g.i.push_back(base + k)
+		ch.free()
+	for m in groups:
+		var arr := []
+		arr.resize(Mesh.ARRAY_MAX)
+		arr[Mesh.ARRAY_VERTEX] = groups[m].v
+		arr[Mesh.ARRAY_NORMAL] = groups[m].n
+		arr[Mesh.ARRAY_INDEX] = groups[m].i
+		var am := ArrayMesh.new()
+		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+		var mi := MeshInstance3D.new()
+		mi.mesh = am
+		mi.material_override = m
+		parent.add_child(mi)
+
+var _damage_stage := 0
+var _smoke: CPUParticles3D
+
+# 0 — цела, 1 — зеркала, 2 — капот, 3 — фары и дым
+func set_damage(health: float) -> void:
+	var stage := 0
+	if health < 45.0: stage = 3
+	elif health < 62.0: stage = 2
+	elif health < 80.0: stage = 1
+	if stage == _damage_stage:
+		return
+	_damage_stage = stage
+	for n in _all(self):
+		var nm := String(n.name)
+		if not (n is Node3D):
+			continue
+		if nm.begins_with("BodyDoor") and nm.contains("Mirror"):
+			n.visible = not (stage >= 1 and (nm.begins_with("BodyDoorL") or stage >= 3))
+		elif nm == "BodyHood":
+			if not n.has_meta("base"):
+				n.set_meta("base", n.transform)
+			var base: Transform3D = n.get_meta("base")
+			n.transform = base
+			if stage >= 2:
+				n.rotate_object_local(Vector3.RIGHT, 0.07)
+				n.position.z += 0.06
+		elif nm == "BodyHeadlights":
+			n.visible = stage < 3
+	if _smoke == null:
+		_smoke = CPUParticles3D.new()
+		var q := SphereMesh.new()
+		q.radius = 0.16
+		q.height = 0.32
+		q.radial_segments = 8
+		q.rings = 4
+		var sm := _m(Color(0.35, 0.35, 0.37, 0.3), 1.0)
+		sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		q.material = sm
+		_smoke.mesh = q
+		_smoke.amount = 28
+		_smoke.lifetime = 1.8
+		_smoke.direction = Vector3.UP
+		_smoke.spread = 18.0
+		_smoke.gravity = Vector3(0, 0.8, 0)
+		_smoke.initial_velocity_min = 0.5
+		_smoke.initial_velocity_max = 1.2
+		_smoke.scale_amount_min = 0.5
+		_smoke.scale_amount_max = 1.8
+		_smoke.local_coords = false
+		_smoke.position = Vector3(0, 0.95, 1.6)
+		add_child(_smoke)
+	_smoke.emitting = stage >= 3

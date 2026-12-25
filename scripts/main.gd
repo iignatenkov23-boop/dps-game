@@ -2,6 +2,10 @@ extends Node3D
 
 const CarScript := preload("res://scripts/car.gd")
 const Duty := preload("res://scripts/duty.gd")
+const People := preload("res://scripts/people.gd")
+const Foot := preload("res://scripts/foot.gd")
+const Career := preload("res://scripts/career.gd")
+const Protocol := preload("res://scripts/protocol.gd")
 
 var world: Node3D
 var traffic: Node3D
@@ -29,6 +33,13 @@ var _signal_was := false
 var _talks := 0
 var _light_tick := 0.0
 var duty: Node3D
+var people: Node3D
+var foot: Node3D
+var career: Node
+var health := 100.0
+var flee_time := 0.0
+var _last_score := 0
+var _save_t := 0.0
 
 func _ready() -> void:
 	world = load("res://scripts/world.gd").new()
@@ -63,6 +74,17 @@ func _ready() -> void:
 	duty = Duty.new()
 	duty.main = self
 	add_child(duty)
+	career = Career.new()
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--shot=") or a == "--test":
+			career.persist = false
+	add_child(career)
+	people = People.new()
+	people.main = self
+	add_child(people)
+	foot = Foot.new()
+	foot.main = self
+	add_child(foot)
 	_camera(10.0)
 	hud.menu = true
 	for a in OS.get_cmdline_user_args():
@@ -80,39 +102,124 @@ func _layout_panel() -> void:
 	panel.position = Vector2(v.x - panel.SIZE.x * k - 16.0, 86.0)
 
 func _on_hud(id: String) -> void:
+	if id.begins_with("art_"):
+		var k := id.substr(4)
+		if hud.doc.picked.has(k):
+			hud.doc.picked.erase(k)
+		else:
+			hud.doc.picked[k] = true
+		return
 	match id:
 		"sgu":
 			_layout_panel()
-			panel.visible = not panel.visible
+			panel.visible = not panel.visible and not foot.on_foot
 		"cam": cam_mode = (cam_mode + 1) % 4
-		"patrol", "post": duty.start(id)
+		"patrol", "post":
+			career.shifts += 1
+			start_shift(id)
 		"menu":
 			hud.menu = true
 			hud.held.clear()
 			panel.visible = false
+			career.save()
 		"night": world.set_night(not world.night)
 		"action": _action()
-		"fine", "detain", "release": _verdict(id)
+		"exit":
+			if foot.on_foot:
+				foot.enter_car()
+			else:
+				foot.exit_car()
+		"weapon": foot.toggle_weapon()
+		"fire": foot.fire()
+		"shout": foot.shout()
+		"baton": foot.wave()
+		"protocol": hud.doc.stage = "protocol"
+		"fine", "suspend", "detain", "release": _verdict(id)
+
+func start_shift(mode: String) -> void:
+	foot.reset()
+	foot.clear_suspect()
+	if target != null:
+		release_car(target)
+	health = 100.0
+	car.set_damage(health)
+	hud.doc = {}
+	duty.start(mode)
+
+func me() -> Vector3:
+	return foot.pos if foot.on_foot else car.position
 
 func _at_post() -> bool:
-	return car.position.distance_to(world.POST) < 13.0 and absf(speed) < 1.0
+	return me().distance_to(world.POST) < 14.0 and absf(speed) < 1.0
 
 func action_label() -> String:
-	if duty != null and duty.can_process_scene():
+	if foot == null:
+		return ""
+	if foot.can_arrest():
+		return "ЗАДЕРЖАТЬ"
+	if duty.can_process_scene():
 		return "ОФОРМИТЬ ДТП"
-	if target != null and target.mode == "stopped" and car.position.distance_to(target.node.position) < 11.0 and absf(speed) < 1.0:
-		return "ПРОВЕРИТЬ ДОКУМЕНТЫ"
+	if health <= 0.0 and not foot.on_foot:
+		return "ВЫЗВАТЬ ЭВАКУАТОР"
+	if target != null and target.mode == "stopped" and not target.armed:
+		if foot.on_foot and foot.pos.distance_to(target.node.position) < 5.0:
+			return "ПРОВЕРИТЬ ДОКУМЕНТЫ"
+		return ""
+	if health < 100.0 and not foot.on_foot and _at_post():
+		return "РЕМОНТ"
 	if target == null and _at_post() and _candidate() != null:
 		return "ВЗМАХНУТЬ ЖЕЗЛОМ"
 	return ""
 
 func _action() -> void:
-	if duty.can_process_scene():
-		duty.process_scene()
-	elif target != null and target.mode == "stopped":
-		_open_docs()
-	else:
-		_order_stop()
+	match action_label():
+		"ЗАДЕРЖАТЬ": foot.arrest()
+		"ОФОРМИТЬ ДТП": duty.process_scene()
+		"ПРОВЕРИТЬ ДОКУМЕНТЫ": _open_docs()
+		"РЕМОНТ":
+			health = 100.0
+			car.set_damage(health)
+			hud.say("Машина отремонтирована")
+		"ВЫЗВАТЬ ЭВАКУАТОР":
+			score -= 50
+			health = 100.0
+			car.set_damage(health)
+			car.position = Vector3(46.0, 0, 6.2)
+			yaw = PI * 0.5
+		"ВЗМАХНУТЬ ЖЕЗЛОМ":
+			if foot.on_foot:
+				foot.wave()
+			else:
+				order_stop()
+
+func punish(text: String, points: int, end_shift := false) -> void:
+	score -= points
+	_last_score = score
+	career.xp = maxi(0, career.xp - points)
+	hud.say(text + "  −%d" % points, 7.0)
+	if end_shift:
+		hud.menu = true
+		hud.held.clear()
+		panel.visible = false
+		career.save()
+
+func on_pedestrian_hit() -> void:
+	punish("Наезд на пешехода! Вызвана скорая", 150)
+
+# водитель возвращается в поток
+func release_car(t: Dictionary) -> void:
+	duty.on_verdict(t)
+	for k in ["speeder", "drunk", "fled", "stolen", "armed", "ran_red", "flat"]:
+		t[k] = false
+	t.license = true
+	t.osago = true
+	t.top = 0
+	t.cruise = 12.0
+	t.mode = "drive"
+	t.node.rotation.z = 0.0
+	t.node.position.y = 0.0
+	if target == t:
+		target = null
 
 func forward() -> Vector3:
 	return Vector3(sin(yaw), 0, cos(yaw))
@@ -120,18 +227,19 @@ func forward() -> Vector3:
 # машина, которой сейчас можно приказать остановиться
 func _candidate():
 	var best = null
+	var at := me()
 	var best_d := 45.0 if _at_post() else 34.0
 	for c in traffic.cars:
 		if c.mode == "crashed" or (_at_post() and absf(c.node.position.z) > 8.0):
 			continue
-		var r: Vector3 = c.node.position - car.position
+		var r: Vector3 = c.node.position - at
 		var d := r.length()
 		if d < best_d and (_at_post() or r.normalized().dot(forward()) > 0.6):
 			best = c
 			best_d = d
 	return best
 
-func _order_stop() -> void:
+func order_stop() -> void:
 	if target != null:
 		return
 	var c = _candidate()
@@ -142,12 +250,13 @@ func _order_stop() -> void:
 		return
 	target = c
 	react_t = 1.4
+	flee_time = 0.0
 	hud.say("Сигнал водителю: %s" % c.plate)
 
 func _react() -> void:
 	var chance := 0.18
 	if target.speeder or target.drunk: chance = 0.5
-	if target.get("stolen", false): chance = 0.95
+	if target.stolen or target.armed: chance = 0.9
 	var flee := randf() < chance
 	if force_reaction != "":
 		flee = force_reaction == "flee"
@@ -158,62 +267,91 @@ func _react() -> void:
 		hud.say("Нарушитель уходит! Погоня — держитесь рядом с сиреной", 6.0)
 	else:
 		target.mode = "pull"
-		hud.say("Водитель принимает вправо. Остановитесь позади него")
+		hud.say("Водитель принимает вправо. Остановитесь позади и выйдите к нему")
 
 func _open_docs() -> void:
 	var t = target
-	var reason := "плановая проверка"
-	if t.get("stolen", false): reason = "автомобиль в розыске (угон)"
-	elif t.fled: reason = "неподчинение, попытка скрыться"
-	elif t.speeder: reason = "превышение скорости"
-	hud.doc = {"lines": [
-		"Водитель: " + t.name, "Госномер: " + t.plate, "Основание: " + reason,
-		"Водительское удостоверение: " + ("действительно" if t.license else "ЛИШЁН ПРАВ"),
+	var lic := "действительно"
+	if not t.license:
+		lic = "ЛИШЁН ПРАВ" if t.deprived else "НЕ ПОЛУЧАЛ"
+	var base := "плановая проверка"
+	if t.stolen: base = "автомобиль в розыске (угон)"
+	elif t.fled: base = "неподчинение, попытка скрыться"
+	elif t.top > 80: base = "превышение скорости"
+	elif t.ran_red: base = "проезд на красный"
+	hud.doc = {"stage": "check", "picked": {}, "lines": [
+		"Водитель: " + t.name, "Госномер: " + t.plate, "Основание: " + base,
+		"Водительское удостоверение: " + lic,
 		"Полис ОСАГО: " + ("есть" if t.osago else "ОТСУТСТВУЕТ"),
-		"Признаки опьянения: " + ("ЕСТЬ: запах алкоголя, невнятная речь" if t.drunk else "нет"),
-		"", "Ваше решение:"]}
+		"Алкотестер: " + ("0,%02d мг/л — ОПЬЯНЕНИЕ" % randi_range(31, 85) if t.drunk else "0,00 мг/л"),
+		"Радар: максимум %d км/ч (лимит 60)" % t.top,
+		"Светофоры: " + ("проехал на красный" if t.ran_red else "без нарушений")]}
 	panel.visible = false
 	hud.held.clear()
 
 func _verdict(id: String) -> void:
 	var t = target
-	var right := "release"
-	if not t.license or t.drunk or t.get("stolen", false): right = "detain"
-	elif t.fled or t.speeder or not t.osago: right = "fine"
+	var need: Array = Protocol.violations(t)
+	var right: String = Protocol.measure(t)
+	var picked: Array = hud.doc.picked.keys()
+	var good := 0
+	var bad := 0
+	for k in picked:
+		if need.has(k): good += 1
+		else: bad += 1
+	var missed := need.size() - good
+	var names := {"fine": "выписать протокол", "suspend": "отстранить от управления", "detain": "задержать", "release": "отпустить"}
+	var pts := good * 20 - (bad + missed) * 30
+	var msg := ""
 	if id == right:
-		score += 100
+		pts += 100
 		stops += 1
-		hud.say("Решение верное: +100")
+		msg = "Решение верное"
 	else:
-		score -= 50
-		var names := {"fine": "штраф", "detain": "задержание", "release": "отпустить"}
-		hud.say("Ошибка: следовало выбрать «%s». −50" % names[right], 5.0)
+		pts -= 50
+		msg = "Ошибка: следовало %s" % names[right]
+	if bad + missed > 0:
+		var list: Array = []
+		for k in need:
+			list.append(Protocol.ARTICLES[k][0])
+		msg += ". Статьи: " + (", ".join(list) if not list.is_empty() else "нарушений не было")
+	if not picked.is_empty() and id != "release":
+		career.protocols += 1
+	score += pts
+	hud.say("%s. %s%d" % [msg, "+" if pts >= 0 else "", pts], 7.0)
 	hud.doc = {}
-	duty.on_verdict(t)
-	t.stolen = false
-	t.mode = "drive"
-	t.speeder = false
-	t.fled = false
-	t.drunk = false
-	t.license = true
-	t.osago = true
-	t.cruise = 12.0
-	target = null
+	release_car(t)
 
 func step(d: float, inp: Dictionary) -> void:
-	_player(d, inp)
+	if foot.on_foot:
+		_player(d, {"brake": absf(speed) > 0.3 and speed > 0.0})
+	else:
+		_player(d, inp)
+	foot.step(d, inp)
+	people.step(d)
+	var gained := score - _last_score
+	_last_score = score
+	if gained > 0:
+		var before: int = career.rank_index()
+		career.xp += gained
+		if career.rank_index() > before:
+			duty.radio("Поздравляем! Вам присвоено звание: %s." % career.rank())
+	_save_t -= d
+	if _save_t <= 0.0:
+		_save_t = 15.0
+		career.save()
 	traffic.step(d, car.position)
 	duty.step(d)
 	var sig: bool = siren.tone != "" or siren.horn or siren.manual_held
 	if (sig and not _signal_was) or panel.talk_count != _talks:
-		_order_stop()
+		order_stop()
 	_signal_was = sig
 	_talks = panel.talk_count
 	radar_text = ""
 	var c = _candidate()
 	if c != null:
 		var kmh := roundi(c.speed * 3.6)
-		radar_text = "Радар: %s — %d км/ч%s" % [c.plate, kmh, "  ПРЕВЫШЕНИЕ!" if kmh > 64 else ""]
+		radar_text = "Радар: %s — %d км/ч%s" % [c.plate, kmh, "  ПРЕВЫШЕНИЕ!" if kmh > 80 else ""]
 	if target == null:
 		return
 	if react_t > 0.0:
@@ -221,8 +359,11 @@ func step(d: float, inp: Dictionary) -> void:
 		if react_t <= 0.0:
 			_react()
 		return
-	var dist: float = car.position.distance_to(target.node.position)
+	var dist: float = me().distance_to(target.node.position)
 	if target.mode == "flee":
+		flee_time += d
+		if siren.tone != "" or siren.horn:
+			foot.warned_t = maxf(foot.warned_t, 10.0)
 		if dist < 24.0 and (siren.tone != "" or light_mode != 0):
 			chase_t += d
 		radar_text = "ПОГОНЯ: %d м" % roundi(dist)
@@ -232,13 +373,13 @@ func step(d: float, inp: Dictionary) -> void:
 		elif dist > 190.0:
 			hud.say("Нарушитель скрылся. −30")
 			score -= 30
-			target.mode = "drive"
-			target = null
-	elif dist > 120.0 and hud.doc.is_empty():
-		target.mode = "drive"
-		target = null
+			release_car(target)
+	elif dist > 120.0 and hud.doc.is_empty() and foot.suspect == null:
+		release_car(target)
 
 func _player(d: float, inp: Dictionary) -> void:
+	if health <= 0.0:
+		inp = {"brake": speed > 0.3}
 	var steer_in := float(inp.get("right", false)) - float(inp.get("left", false))
 	steer = move_toward(steer, steer_in, d * (2.2 if steer_in != 0.0 else 4.0))
 	var gas: bool = inp.get("gas", false)
@@ -253,6 +394,8 @@ func _player(d: float, inp: Dictionary) -> void:
 	var hand: bool = inp.get("hand", false)
 	if hand:
 		speed = move_toward(speed, 0.0, 7.0 * d)
+	if health < 45.0 and speed > 20.0:
+		speed = move_toward(speed, 20.0, 8.0 * d)
 	var off_road := not _on_road(car.position)
 	if off_road and absf(speed) > 12.0:
 		speed = move_toward(speed, 12.0 * signf(speed), 9.0 * d)
@@ -288,6 +431,10 @@ func _player(d: float, inp: Dictionary) -> void:
 			vel *= 0.4
 			Input.vibrate_handheld(120)
 			duty.penalty(int(hit))
+			health = maxf(0.0, health - hit * 1.8)
+			car.set_damage(health)
+			if health <= 0.0:
+				hud.say("Машина разбита. Вызовите эвакуатор", 6.0)
 		else:
 			speed *= 1.0 - minf(0.6 * d, 0.5)
 	car.position.y = 0.0
@@ -309,6 +456,16 @@ func _on_road(p: Vector3) -> bool:
 
 func _camera(d: float) -> void:
 	var fwd := forward()
+	if foot != null and foot.on_foot:
+		var f: Vector3 = foot.forward()
+		var side := Vector3(-f.z, 0, f.x)
+		var back := 1.9 if foot.drawn else 3.8
+		var w: Vector3 = foot.pos - f * back + side * (0.6 if foot.drawn else 0.0) + Vector3(0, 2.0 if foot.drawn else 2.4, 0)
+		w += world.push_out(w, 0.4)
+		cam.near = 0.2
+		cam.position = cam.position.lerp(w, minf(1.0, d * 8.0))
+		cam.look_at(foot.pos + f * 5.0 + Vector3(0, 1.1, 0))
+		return
 	cam.near = 0.05 if cam_mode == 3 else 0.2
 	if cam_mode == 3:
 		cam.position = car.position + fwd * 0.12 + Vector3(0, 1.08, 0)
@@ -412,7 +569,7 @@ func _test() -> void:
 	_place(c)
 	light_mode = 1
 	force_reaction = "comply"
-	_order_stop()
+	order_stop()
 	_check("stop order takes a target", target != null)
 	_run(20.0, {}, func(): return target != null and target.mode == "stopped")
 	_check("driver pulls over and stops", target != null and target.mode == "stopped")
@@ -420,15 +577,33 @@ func _test() -> void:
 		car.position = target.node.position - Vector3(8, 0, 0)
 		speed = 0.0
 		vel = Vector3.ZERO
-		_check("documents button", action_label() == "ПРОВЕРИТЬ ДОКУМЕНТЫ")
+		foot.exit_car()
+		_check("officer leaves the car", foot.on_foot)
+		var p0 := foot.pos
+		_run(1.0, {"gas": true})
+		_check("officer walks", foot.pos.distance_to(p0) > 1.5)
+		foot.pos = target.node.position + Vector3(0, 0, 2.5)
+		_check("documents button on foot", action_label() == "ПРОВЕРИТЬ ДОКУМЕНТЫ")
+		target.drunk = true
+		target.license = true
+		target.osago = true
+		target.top = 90
+		target.ran_red = false
 		_open_docs()
 		_check("documents open", not hud.doc.is_empty())
-		_verdict("release")
-		_check("verdict closes", hud.doc.is_empty() and target == null)
+		_on_hud("protocol")
+		_on_hud("art_12.8")
+		_on_hud("art_12.9.2")
+		var before := score
+		_on_hud("suspend")
+		_check("protocol scored", score == before + 140 and hud.doc.is_empty() and target == null)
+		foot.pos = car.position + Vector3(0, 0, 2.0)
+		foot.enter_car()
+		_check("officer gets back in", not foot.on_foot)
 	c = traffic.cars[2]
 	_place(c)
 	force_reaction = "flee"
-	_order_stop()
+	order_stop()
 	_run(2.0)
 	_check("driver flees", target != null and target.mode == "flee")
 	for i in 400:
@@ -439,6 +614,56 @@ func _test() -> void:
 		vel = Vector3.ZERO
 		step(1.0 / 30.0, {})
 	_check("chase ends with surrender", target != null and target.mode != "flee")
+	light_mode = 0
+	start_shift("patrol")
+	c = traffic.cars[4]
+	_place(c)
+	c.drunk = true
+	light_mode = 1
+	force_reaction = "flee"
+	order_stop()
+	_run(2.0)
+	car.position = c.node.position - c.dir * 9.0
+	yaw = atan2(c.dir.x, c.dir.z)
+	foot.warned_t = 20.0
+	foot.force_roll = 0.0
+	foot.toggle_weapon()
+	var sc := score
+	foot.fire()
+	_check("lawful shot flattens a tyre", c.flat and c.mode == "pull" and score == sc)
+	release_car(c)
+	foot.drawn = false
+	c = traffic.cars[6]
+	_place(c)
+	c.armed = true
+	target = c
+	c.mode = "stopped"
+	c.speed = 0.0
+	car.position = c.node.position - c.dir * 9.0
+	yaw = atan2(c.dir.x, c.dir.z)
+	_run(0.2)
+	_check("armed suspect appears", foot.suspect != null and foot.suspect_state == "armed")
+	foot.exit_car()
+	foot.toggle_weapon()
+	foot.shout()
+	_check("suspect surrenders", foot.suspect_state == "surrender")
+	foot.pos = foot.suspect.position + Vector3(0, 0, 1.5)
+	_check("arrest offered", action_label() == "ЗАДЕРЖАТЬ")
+	_action()
+	_check("suspect arrested", foot.suspect == null and target == null and career.arrests == 1)
+	foot.reset()
+	health = 30.0
+	car.set_damage(health)
+	_check("damage smokes", car._smoke != null and car._smoke.emitting)
+	car.position = Vector3(46.0, 0, 6.2)
+	speed = 0.0
+	_check("repair at post", action_label() == "РЕМОНТ")
+	_action()
+	_check("repaired", health == 100.0 and not car._smoke.emitting)
+	_check("pedestrians walk", people.list.size() == 26)
+	_check("career grows", career.xp > 0 and career.protocols >= 1)
+	duty.cancel()
+	foot.force_roll = -1.0
 	var bad := 0
 	_run(120.0)
 	_check("dispatcher gives a call", duty.make_call("crash") and duty.dest != null)
@@ -481,6 +706,37 @@ func _shots(prefix: String) -> void:
 	await wait.call(6)
 	_snap(prefix + "hood.png")
 	cam_mode = 0
+	foot.exit_car()
+	foot.wave_t = 60.0
+	foot.yaw = PI * 0.5
+	await wait.call(20)
+	_snap(prefix + "foot.png")
+	set_process(false)
+	cam.position = foot.pos + Vector3(2.6, 1.7, 0.9)
+	cam.look_at(foot.pos + Vector3(0, 1.1, 0))
+	await wait.call(4)
+	_snap(prefix + "officer.png")
+	var lineup: Array = [traffic.cars[0], traffic.cars[2], traffic.cars[3], traffic.cars[6]]
+	for i in 4:
+		traffic.place(lineup[i], Vector3(52.0 + i * 3.4, 0, -2.0), Vector3(0, 0, 1))
+	cam.position = Vector3(64.0, 3.2, 8.5)
+	cam.look_at(Vector3(57.0, 0.7, -2.0))
+	await wait.call(3)
+	_snap(prefix + "types.png")
+	foot.reset()
+	health = 30.0
+	car.set_damage(health)
+	cam.position = car.position + Vector3(4.6, 2.2, 3.6)
+	cam.look_at(car.position + Vector3(0, 0.8, 0))
+	await wait.call(40)
+	_snap(prefix + "damage.png")
+	health = 100.0
+	car.set_damage(health)
+	hud.doc = {"stage": "protocol", "picked": {"12.8": true}, "lines": ["Водитель: Иванов Пётр Сергеевич"]}
+	await wait.call(3)
+	_snap(prefix + "protocol.png")
+	hud.doc = {}
+	set_process(true)
 	cam_mode = 3
 	await wait.call(6)
 	_snap(prefix + "cockpit.png")
