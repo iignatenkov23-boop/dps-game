@@ -6,6 +6,7 @@ signal pressed(id: String)
 var main: Node
 var held := {}
 var doc := {}
+var menu := false
 var message := ""
 var _msg_t := 0.0
 var _touch := {}
@@ -20,12 +21,15 @@ func say(t: String, sec := 4.0) -> void:
 
 func rects() -> Dictionary:
 	var v := get_viewport_rect().size
+	if menu:
+		return {"patrol": Rect2(v.x * 0.5 - 330, v.y * 0.5 - 40, 320, 130), "post": Rect2(v.x * 0.5 + 10, v.y * 0.5 - 40, 320, 130)}
 	if not doc.is_empty():
 		var x := v.x * 0.5 - 330.0
 		return {"fine": Rect2(x, 520, 210, 80), "detain": Rect2(x + 225, 520, 210, 80), "release": Rect2(x + 450, 520, 210, 80)}
 	var r := {
 		"left": Rect2(24, v.y - 170, 150, 140), "right": Rect2(190, v.y - 170, 150, 140),
 		"brake": Rect2(v.x - 350, v.y - 150, 150, 120), "gas": Rect2(v.x - 180, v.y - 200, 150, 170),
+		"hand": Rect2(v.x - 350, v.y - 260, 150, 90), "menu": Rect2(v.x - 536, 16, 120, 60),
 		"sgu": Rect2(v.x - 140, 16, 120, 60), "cam": Rect2(v.x - 272, 16, 120, 60), "night": Rect2(v.x - 404, 16, 120, 60),
 	}
 	if main.action_label() != "":
@@ -63,7 +67,14 @@ func _text(p: Vector2, t: String, sz: int, col := Color.WHITE, center := false) 
 func _draw() -> void:
 	var v := get_viewport_rect().size
 	var labels := {"left": "◀", "right": "▶", "brake": "ТОРМОЗ", "gas": "ГАЗ", "sgu": "СГУ", "cam": "КАМЕРА",
-		"night": "ДЕНЬ/НОЧЬ", "action": main.action_label(), "fine": "ШТРАФ", "detain": "ЗАДЕРЖАТЬ", "release": "ОТПУСТИТЬ"}
+		"night": "ДЕНЬ/НОЧЬ", "hand": "РУЧНИК", "menu": "МЕНЮ", "patrol": "ПАТРУЛЬ", "post": "СТАЦ. ПОСТ", "action": main.action_label(), "fine": "ШТРАФ", "detain": "ЗАДЕРЖАТЬ", "release": "ОТПУСТИТЬ"}
+	if menu:
+		draw_rect(Rect2(Vector2.ZERO, v), Color(0.02, 0.03, 0.07, 0.72))
+		_text(Vector2(v.x * 0.5, v.y * 0.5 - 150), "СИМУЛЯТОР ДПС", 64, Color.WHITE, true)
+		_text(Vector2(v.x * 0.5, v.y * 0.5 - 90), "Выберите смену", 30, Color(0.7, 0.8, 1.0), true)
+		_text(Vector2(v.x * 0.5, v.y * 0.5 + 150), "Патруль: вызовы дежурной части и нарушители в городе", 22, Color.WHITE, true)
+		_text(Vector2(v.x * 0.5, v.y * 0.5 + 184), "Пост: останавливайте жезлом, уезжающих догоняйте", 22, Color.WHITE, true)
+		_text(Vector2(v.x * 0.5, v.y - 12), "Модель авто: E. Chadwick, CC BY 4.0. Текстуры и небо: Poly Haven, CC0", 14, Color(1, 1, 1, 0.6), true)
 	if not doc.is_empty():
 		var x := v.x * 0.5 - 350.0
 		draw_rect(Rect2(x, 90, 700, 530), Color(0.05, 0.07, 0.11, 0.96))
@@ -83,12 +94,19 @@ func _draw() -> void:
 		var sz := 44 if k == "left" or k == "right" else 22
 		_text(r.get_center() + Vector2(0, sz * 0.35), labels[k], sz, Color.WHITE, true)
 	if message != "":
-		_text(Vector2(v.x * 0.5, 130), message, 30, Color(1.0, 0.9, 0.4), true)
+		_text(Vector2(v.x * 0.5, 160), message, 24, Color(1.0, 0.9, 0.4), true)
+	if menu:
+		return
 	_text(Vector2(v.x * 0.5, v.y - 180), "%d км/ч" % roundi(absf(main.speed) * 3.6), 44, Color.WHITE, true)
-	_text(Vector2(250, v.y - 8), "Модель авто: E. Chadwick, CC BY 4.0", 14, Color(1, 1, 1, 0.55))
 	_text(Vector2(250, 40), "Очки: %d   Остановок: %d" % [main.score, main.stops], 24)
 	if main.radar_text != "":
-		_text(Vector2(250, 74), main.radar_text, 24, Color(0.5, 1.0, 0.6))
+		_text(Vector2(250, 74), main.radar_text, 22, Color(0.5, 1.0, 0.6))
+	if main.duty.dest != null:
+		var m: float = main.car.position.distance_to(main.duty.dest)
+		var to: Vector3 = main.duty.dest - main.car.position
+		var turn := wrapf(atan2(to.x, to.z) - main.yaw, -PI, PI)
+		var side := "прямо" if absf(turn) < 0.5 else ("сзади" if absf(turn) > 2.5 else ("налево" if turn > 0 else "направо"))
+		_text(Vector2(250, 108), "%s: %d м, %s" % [main.duty.title, roundi(m), side], 24, Color(1.0, 0.6, 0.3))
 	_map(Rect2(20, 20, 200, 200))
 
 func _map(r: Rect2) -> void:
@@ -105,6 +123,8 @@ func _map(r: Rect2) -> void:
 	for car in main.traffic.cars:
 		var hot: bool = car == main.target
 		draw_circle(to.call(car.node.position), 5.0 if hot else 2.5, Color(1.0, 0.2, 0.15) if hot else Color(0.8, 0.8, 0.8))
+	if main.duty.dest != null:
+		draw_circle(to.call(main.duty.dest), 7.0, Color(1.0, 0.55, 0.1))
 	var me: Vector2 = to.call(main.car.position)
 	var f := Vector2(-sin(main.yaw), -cos(main.yaw))
 	draw_colored_polygon(PackedVector2Array([me + f * 9, me + f.rotated(2.5) * 7, me + f.rotated(-2.5) * 7]), Color(0.2, 0.8, 1.0))

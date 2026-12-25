@@ -3,6 +3,8 @@ extends Node3D
 
 var wheels: Array[Node3D] = []
 var steer_pivots: Array[Node3D] = []
+var spinners := []
+var _spin := 0.0
 var lamps := []
 var brake_mat: StandardMaterial3D
 var head_mat: StandardMaterial3D
@@ -275,6 +277,10 @@ func animate(speed: float, steer: float, braking: bool, night: bool, d: float) -
 		w.rotation.x += speed / RADIUS * d
 	for p in steer_pivots:
 		p.rotation.y = steer
+	_spin = fmod(_spin + speed / RADIUS * d, TAU)
+	for w in spinners:
+		var turn := Basis(w.up, steer) if w.front else Basis.IDENTITY
+		w.n.basis = turn * w.base * Basis(Vector3.RIGHT, _spin)
 	brake_mat.emission_energy_multiplier = 3.5 if braking else (0.9 if night else 0.2)
 	head_mat.emission_energy_multiplier = 3.0 if night else 0.3
 
@@ -294,7 +300,13 @@ func _build_model(plate: String) -> void:
 		var low_name := String(n.name).to_lower()
 		if n is Node3D and low_name.contains("wheel") and not String(n.get_parent().name).to_lower().contains("wheel"):
 			if not low_name.contains("steer"):
-				wheels.append(n)
+				var parent_basis := Basis.IDENTITY
+				var up_node: Node = n.get_parent()
+				while up_node != model:
+					parent_basis = up_node.basis * parent_basis
+					up_node = up_node.get_parent()
+				spinners.append({"n": n, "base": n.basis, "up": (parent_basis.inverse() * Vector3.UP).normalized(),
+					"front": low_name.contains("front")})
 	var top := box.size.y * k
 	var black := _m(Color(0.015, 0.015, 0.017), 0.8)
 	head_mat = _m(Color(0.9, 0.93, 1.0), 0.1, 0.5, 0.3)
@@ -340,10 +352,23 @@ func _repaint(root: Node3D) -> void:
 			continue
 		for i in n.mesh.get_surface_count():
 			var m: Material = n.get_active_material(i)
+			if m is BaseMaterial3D and String(m.resource_name) == "Glass":
+				var g: BaseMaterial3D = m.duplicate()
+				g.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+				g.albedo_color = Color(0.25, 0.32, 0.4, 0.22)
+				g.roughness = 0.03
+				n.set_surface_override_material(i, g)
+				continue
+			if m is BaseMaterial3D and String(m.resource_name).contains("Interior 3"):
+				var dk: BaseMaterial3D = m.duplicate()
+				dk.albedo_texture = null
+				dk.albedo_color = Color(0.05, 0.05, 0.06)
+				n.set_surface_override_material(i, dk)
+				continue
 			if m is BaseMaterial3D and String(m.resource_name).to_lower().contains("paint"):
 				var w: BaseMaterial3D = m.duplicate()
 				w.albedo_texture = null
-				w.albedo_color = Color(0.86, 0.88, 0.9)
+				w.albedo_color = Color(0.03, 0.1, 0.45) if String(m.resource_name).contains("Paint 2") else Color(0.86, 0.88, 0.9)
 				w.metallic = 0.4
 				w.roughness = 0.3
 				n.set_surface_override_material(i, w)

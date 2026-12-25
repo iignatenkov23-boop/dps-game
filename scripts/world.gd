@@ -221,7 +221,7 @@ func _buildings() -> void:
 					var size := Vector3(w, h, 10.0) if side % 2 == 0 else Vector3(10.0, h, w)
 					var p := c + off + Vector3(0, h * 0.5, 0)
 					var r := Rect2(p.x - size.x * 0.5, p.z - size.z * 0.5, size.x, size.z)
-					var overlap := false
+					var overlap := r.intersects(Rect2(28, 7, 26, 14))
 					for o in walls:
 						if o.intersects(r):
 							overlap = true

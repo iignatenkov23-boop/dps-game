@@ -62,7 +62,7 @@ func _spawn(i: int) -> void:
 	var c := {"node": node, "dir": d, "speed": 0.0, "cruise": rng.randf_range(21.0, 25.0) if speeder else rng.randf_range(11.0, 15.0),
 		"mode": "drive", "lane": LANE, "curve": [], "t": 0.0, "len": 0.0, "speeder": speeder, "plate": plate,
 		"name": NAMES[rng.randi() % NAMES.size()], "license": rng.randf() > 0.1, "osago": rng.randf() > 0.14,
-		"drunk": rng.randf() < 0.09, "fled": false, "wait": 0.0}
+		"drunk": rng.randf() < 0.09, "fled": false, "stolen": false, "wait": 0.0}
 	node.rotation.y = atan2(d.x, d.z)
 	cars.append(c)
 
@@ -70,7 +70,7 @@ func _spawn(i: int) -> void:
 func _to_node(c: Dictionary) -> float:
 	var d: Vector3 = c.dir
 	var s: float = c.node.position.dot(d)
-	var next: float = floorf((s + 8.0) / world.BLOCK + 1.0) * world.BLOCK
+	var next: float = (floorf((s - 7.0) / world.BLOCK) + 1.0) * world.BLOCK
 	return next - s
 
 func step(dt: float, player_pos: Vector3) -> void:
@@ -88,6 +88,10 @@ func _drive(c: Dictionary, dt: float, player_pos: Vector3) -> void:
 	var pos := node.position
 	var want: float = c.cruise
 	var mode: String = c.mode
+	if mode == "crashed":
+		c.speed = 0.0
+		node.animate(0.0, 0.0, true, world.night, dt)
+		return
 	if mode == "flee":
 		want = 27.0
 	elif mode == "pull":
@@ -119,6 +123,8 @@ func _drive(c: Dictionary, dt: float, player_pos: Vector3) -> void:
 	if mode == "pull" and c.speed < 0.2 and c.lane > 5.0:
 		c.mode = "stopped"
 	var step_len: float = c.speed * dt
+	if c.drunk and mode == "drive" and c.curve.is_empty():
+		c.lane = LANE + sin(clock * 1.7) * 1.3
 	if not curve.is_empty():
 		c.t += step_len / maxf(c.len, 0.1)
 		var t: float = minf(c.t, 1.0)
@@ -139,7 +145,7 @@ func _drive(c: Dictionary, dt: float, player_pos: Vector3) -> void:
 		p += side * (target_side - p.dot(side)) * minf(1.0, dt * 2.5 * signf(c.speed))
 		node.position = p
 		node.rotation.y = lerp_angle(node.rotation.y, atan2(d.x, d.z), minf(1.0, dt * 8.0))
-		if dist <= 8.0 and dist - step_len > -8.0:
+		if dist <= 8.5:
 			_turn(c, dist)
 	node.animate(c.speed, 0.0, want < c.speed - 0.5 or c.speed < 0.3, world.night, dt)
 
@@ -166,3 +172,13 @@ func _turn(c: Dictionary, dist: float) -> void:
 	c.len = pos.distance_to(ctrl) * 0.5 + ctrl.distance_to(exit) * 0.5 + pos.distance_to(exit) * 0.5
 	c.t = 0.0
 	c.dir = nd
+
+# переставить машину на участок улицы (для поста и вызовов)
+func place(c: Dictionary, pos: Vector3, d: Vector3) -> void:
+	c.node.position = pos
+	c.node.rotation.y = atan2(d.x, d.z)
+	c.dir = d
+	c.lane = LANE
+	c.curve = []
+	c.mode = "drive"
+	c.speed = c.cruise * 0.8
