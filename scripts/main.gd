@@ -278,7 +278,7 @@ func action_label() -> String:
 		return "ВЫЗВАТЬ ЭВАКУАТОР"
 	if target != null and target.mode == "stopped" and not target.armed:
 		if foot.on_foot and foot.pos.distance_to(target.node.position) < 5.0:
-			return "НАЧАТЬ ПРОВЕРКУ"
+			return "ПРОВЕРИТЬ ДОКУМЕНТЫ"
 		return ""
 	if health < 100.0 and not foot.on_foot and _at_post():
 		return "РЕМОНТ"
@@ -292,7 +292,7 @@ func _action() -> void:
 	match action_label():
 		"ЗАДЕРЖАТЬ": foot.arrest()
 		"ОФОРМИТЬ ДТП": duty.process_scene()
-		"НАЧАТЬ ПРОВЕРКУ": _open_docs()
+		"ПРОВЕРИТЬ ДОКУМЕНТЫ": _open_docs()
 		"РЕМОНТ":
 			health = 100.0
 			car.set_damage(health)
