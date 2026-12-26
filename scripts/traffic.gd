@@ -168,6 +168,7 @@ func _drive(c: Dictionary, dt: float, player_pos: Vector3) -> void:
 		node.position = p
 		if t >= 1.0:
 			c.curve = []
+			node.set_indicator(0)
 	else:
 		var d: Vector3 = c.dir
 		var dist := _to_node(c)
@@ -201,6 +202,10 @@ func _turn(c: Dictionary, dist: float) -> void:
 		opts = [-right_of(d)]
 	var nd: Vector3 = opts[rng.randi() % opts.size()]
 	nd = nd.round()
+	if absf(nd.dot(d)) < 0.5:
+		c.node.set_indicator(-1 if nd == right_of(d) else 1)
+	else:
+		c.node.set_indicator(0)
 	c.lane = LANE
 	var exit: Vector3 = center + nd * 8.5 + right_of(nd) * LANE
 	var ctrl := (pos + exit) * 0.5

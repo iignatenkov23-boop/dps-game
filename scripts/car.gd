@@ -8,6 +8,8 @@ var _spin := 0.0
 var lamps := []
 var brake_mat: StandardMaterial3D
 var head_mat: StandardMaterial3D
+var indicator_lamps: Array[Dictionary] = []
+var indicator_side := 0
 
 const PAINT := """
 shader_type spatial;
@@ -216,6 +218,11 @@ func build(color: Color, police := false, plate := "", type := "sedan") -> void:
 	for side in [-1.0, 1.0]:
 		_box(Vector3(0.42, 0.11, 0.1), head_mat, Vector3(side * 0.52, 0.66, half_len - 0.04))
 		_box(Vector3(0.44, 0.15, 0.08), brake_mat, Vector3(side * 0.54, 0.84, rear + 0.02))
+		for front in [true, false]:
+			var amber := _m(Color(0.9, 0.24, 0.015), 0.22, 0.1, 0.0)
+			var z := half_len + 0.075 if front else rear - 0.055
+			_box(Vector3(0.12, 0.045, 0.025), amber, Vector3(side * 0.72, 0.69, z))
+			indicator_lamps.append({"material": amber, "side": int(side)})
 	_box(Vector3(0.62, 0.17, 0.08), black, Vector3(0, 0.64, half_len - 0.01))
 	for i in 3:
 		_box(Vector3(0.6, 0.012, 0.02), chrome, Vector3(0, 0.59 + i * 0.05, half_len + 0.035))
@@ -430,7 +437,13 @@ func flash(mode: int) -> void:
 	for x in bar_lights:
 		x.l.light_energy = 3.5 if lit.has([x.side, x.front]) else 0.0
 
+func set_indicator(side: int) -> void:
+	indicator_side = clampi(side, -1, 1)
+
 func animate(speed: float, steer: float, braking: bool, night: bool, d: float) -> void:
+	var indicator_on := indicator_side != 0 and fmod(Time.get_ticks_msec() / 1000.0, 1.0) < 0.48
+	for lamp in indicator_lamps:
+		lamp.material.emission_energy_multiplier = 3.2 if indicator_on and lamp.side == indicator_side else 0.0
 	for w in wheels:
 		w.rotation.x += speed / RADIUS * d
 	for p in steer_pivots:
