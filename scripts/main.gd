@@ -688,7 +688,7 @@ func _camera(d: float) -> void:
 
 func _process(d: float) -> void:
 	d = minf(d, 0.05)
-	if hud.doc.is_empty() and not hud.menu and not hud.dispatch_open:
+	if hud != null and hud.doc.is_empty() and not hud.menu and not hud.dispatch_open:
 		var controls: Dictionary = hud.held.duplicate()
 		controls["gas"] = controls.get("gas", false) or Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP)
 		controls["brake"] = controls.get("brake", false) or Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN)
