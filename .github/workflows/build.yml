@@ -7,6 +7,9 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+concurrency:
+  group: dps-game-${{ github.ref }}
+  cancel-in-progress: true
 env:
   GV: "4.8"
 jobs:
