@@ -1,0 +1,132 @@
+name: build-apk
+on:
+  pull_request:
+    branches: ["claude/**", "main"]
+  push:
+    branches: ["claude/**", "feature/**", "main"]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: dps-game-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  GV: "4.8"
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - name: Godot and export templates
+        run: |
+          base=https://github.com/godotengine/godot-builds/releases/download/$GV-stable
+          curl -fsSLO $base/Godot_v$GV-stable_linux.x86_64.zip
+          curl -fsSLO $base/Godot_v$GV-stable_export_templates.tpz
+          unzip -q Godot_v$GV-stable_linux.x86_64.zip && sudo mv Godot_v$GV-stable_linux.x86_64 /usr/local/bin/godot
+          mkdir -p ~/.local/share/godot/export_templates/$GV.stable
+          unzip -q Godot_v$GV-stable_export_templates.tpz && mv templates/* ~/.local/share/godot/export_templates/$GV.stable/
+          rm -rf templates *.tpz *.zip
+      - name: CC0 textures and sky (Poly Haven)
+        run: |
+          mkdir -p assets
+          t=https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k
+          get() { curl -fL --retry 8 --retry-all-errors --retry-delay 3 --connect-timeout 20 --max-time 120 -A dps-build -o "$1" "$2"; }
+          for p in asphalt:asphalt_02 brick:red_brick_03 plaster:beige_wall_001 pavement:concrete_pavement ground:forrest_ground_01; do
+            n=${p%:*}; id=${p#*:}
+            get assets/${n}_diff.jpg $t/$id/${id}_diff_1k.jpg
+            get assets/${n}_nor.jpg $t/$id/${id}_nor_gl_1k.jpg
+          done
+          h=https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k
+          get assets/sky_day.hdr $h/kloofendal_48d_partly_cloudy_puresky_2k.hdr
+          get assets/sky_night.hdr $h/kloppenheim_02_puresky_2k.hdr
+          # Car Concept, Eric Chadwick (DGG), CC BY 4.0
+          get assets/car.glb https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/8f492390ddc7a2ae221a1369ef560589cf8c70fb/Models/CarConcept/glTF-Binary/CarConcept.glb
+      - name: Characters and animations (Microsoft Rocketbox, MIT)
+        run: |
+          GIT_LFS_SKIP_SMUDGE=1 git clone -q --depth 1 --filter=blob:none --sparse https://github.com/microsoft/Microsoft-Rocketbox /tmp/rb
+          paths="Assets/Avatars/Professions/Police_Male_03"
+          names="Male_Adult_01 Female_Adult_01 Male_Adult_05 Female_Adult_05 Male_Adult_08 Female_Adult_09 Male_Adult_12"
+          for n in $names; do paths="$paths Assets/Avatars/Adults/$n"; done
+          git -C /tmp/rb sparse-checkout set --no-cone $(for p in $paths; do echo "/$p/"; done) \
+            '/Assets/Animations/all_animations_max_motextr_static/?_idle_neutral_01.max.fbx' \
+            '/Assets/Animations/all_animations_max_motextr_xy/?_walk_neutral_01.max.fbx' \
+            '/Assets/Animations/all_animations_max_motextr_xy/?_run_neutral.max.fbx'
+          mkdir -p assets/people/anim
+          for p in $paths; do cp -r /tmp/rb/$p assets/people/; done
+          # Rocketbox FBX files retain their original texture paths from the source export.
+          # Recreate those paths as links to the checked-in project texture directories.
+          mkdir -p ../temp/Humans/with_opacity_version ../temp/Humans/without_opacity_version
+          link_textures() {
+            local variant="$1" model="$2" folder="$3"
+            mkdir -p "../temp/Humans/$variant/$model"
+            ln -sfn "$PWD/assets/people/$folder/Textures" "../temp/Humans/$variant/$model/textures"
+          }
+          link_textures with_opacity_version f001 Female_Adult_01
+          link_textures with_opacity_version f005 Female_Adult_05
+          link_textures with_opacity_version f009 Female_Adult_09
+          link_textures with_opacity_version m002 Male_Adult_01
+          link_textures with_opacity_version m009 Male_Adult_05
+          link_textures with_opacity_version m014 Male_Adult_08
+          link_textures without_opacity_version m007 Male_Adult_12
+          link_textures without_opacity_version m172 Police_Male_03
+          rm -rf assets/people/*/Export/*_facial.fbx assets/people/*/*.png assets/people/*/Textures/*wrinkle* assets/people/*/Textures/*.mat assets/people/*/Textures/*.shader
+          sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick >/dev/null
+          mogrify -resize '1024x1024>' assets/people/*/Textures/*.tga
+          A=/tmp/rb/Assets/Animations
+          for s in m f; do
+            cp $A/all_animations_max_motextr_static/${s}_idle_neutral_01.max.fbx assets/people/anim/${s}_idle.fbx
+            cp $A/all_animations_max_motextr_xy/${s}_walk_neutral_01.max.fbx assets/people/anim/${s}_walk.fbx
+            cp $A/all_animations_max_motextr_xy/${s}_run_neutral.max.fbx assets/people/anim/${s}_run.fbx || true
+          done
+          du -sh assets/people; ls assets/people assets/people/anim
+      - name: Test key (cached so updates install over old versions)
+        uses: actions/cache@v4
+        with: { path: ~/dps-debug.keystore, key: dps-debug-keystore-v1 }
+      - name: Android settings
+        run: |
+          [ -f ~/dps-debug.keystore ] || keytool -genkeypair -keystore ~/dps-debug.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          mkdir -p ~/.config/godot
+          cat > ~/.config/godot/editor_settings-$GV.tres <<CFG
+          [gd_resource type="EditorSettings" format=3]
+          [resource]
+          export/android/android_sdk_path = "$ANDROID_HOME"
+          export/android/java_sdk_path = "$JAVA_HOME"
+          CFG
+      - name: Import and export
+        env:
+          GODOT_ANDROID_KEYSTORE_DEBUG_PATH: /home/runner/dps-debug.keystore
+          GODOT_ANDROID_KEYSTORE_DEBUG_USER: androiddebugkey
+          GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD: android
+        run: |
+          set -o pipefail
+          mkdir -p build out
+          godot --headless --import 2>&1 | tee out/import.log
+          godot --headless --export-debug Android build/dps.apk 2>&1 | tee out/export.log
+          test -s build/dps.apk
+          timeout 60 godot --headless -s scripts/inspect.gd > out/model.log 2>&1 || true
+          timeout 300 godot --headless --audio-driver Dummy -- --test 2>&1 | tee out/test.log
+          if grep -E "SCRIPT ERROR|Parse Error|^ERROR:|^FAIL" out/import.log out/export.log out/test.log; then exit 1; fi
+          grep -q "^OK   traffic stays" out/test.log
+      - name: Screenshot
+        if: success()
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri mesa-vulkan-drivers >/dev/null
+          mkdir -p out
+          timeout 120 xvfb-run -a -s "-screen 0 1280x720x24" godot --rendering-method mobile --audio-driver Dummy --resolution 1280x720 -- --shot=$PWD/out/ 2>&1 | tee out/run.log || true
+      - name: Publish APK
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create build-$GITHUB_RUN_NUMBER build/dps.apk --target $GITHUB_SHA --title "Сборка $GITHUB_RUN_NUMBER" --notes "Игровая сборка на Godot" --prerelease
+      - name: Save logs and screenshot to branch ci-results
+        if: always()
+        run: |
+          echo "run=$GITHUB_RUN_NUMBER sha=$GITHUB_SHA status=${{ job.status }}" > out/status.txt
+          ls -l build >> out/status.txt 2>&1 || true
+          cd out && git init -q && git checkout -q -b ci-results
+          git config user.name ci && git config user.email ci@users.noreply.github.com
+          git add . && git commit -qm "results $GITHUB_RUN_NUMBER"
+          git push -qf https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY ci-results
