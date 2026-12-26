@@ -12,6 +12,8 @@ var lamp_points: PackedVector3Array = []
 var night := false
 var rain := false
 var _rain: CPUParticles3D
+var _snow: CPUParticles3D
+var weather := "clear"
 var _roads: Array[StandardMaterial3D] = []
 var _env: Environment
 var _sun: DirectionalLight3D
@@ -398,6 +400,44 @@ func set_rain(on: bool) -> void:
 	_rain.emitting = on
 	_rain.visible = on
 
+func set_weather(kind: String) -> void:
+	weather = kind
+	set_rain(kind == "rain")
+	if _env != null:
+		_env.fog_enabled = kind == "fog" or night
+		_env.fog_density = 0.014 if kind == "fog" else (0.006 if night else 0.0022)
+		_env.fog_light_color = Color(0.48, 0.52, 0.58) if kind == "fog" else (Color(0.05, 0.06, 0.1) if night else Color(0.62, 0.68, 0.76))
+	if kind == "snow":
+		if _snow == null:
+			_snow = CPUParticles3D.new()
+			var flake := QuadMesh.new()
+			flake.size = Vector2(0.055, 0.055)
+			var mat_snow := StandardMaterial3D.new()
+			mat_snow.albedo_color = Color(0.92, 0.95, 1.0, 0.82)
+			mat_snow.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			mat_snow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			mat_snow.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+			flake.material = mat_snow
+			_snow.mesh = flake
+			_snow.amount = 260
+			_snow.lifetime = 5.0
+			_snow.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+			_snow.emission_box_extents = Vector3(18, 2, 18)
+			_snow.direction = Vector3(0.15, -1.0, 0.08)
+			_snow.spread = 18.0
+			_snow.gravity = Vector3(0, -0.8, 0)
+			_snow.initial_velocity_min = 0.8
+			_snow.initial_velocity_max = 1.8
+			_snow.local_coords = false
+			add_child(_snow)
+		_snow.emitting = true
+		_snow.visible = true
+	elif _snow != null:
+		_snow.emitting = false
+		_snow.visible = false
+
 func follow_rain(at: Vector3) -> void:
-	if rain:
+	if rain and _rain != null:
 		_rain.position = at + Vector3(0, 11, 0)
+	if weather == "snow" and _snow != null:
+		_snow.position = at + Vector3(0, 10, 0)

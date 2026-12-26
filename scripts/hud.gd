@@ -42,8 +42,8 @@ func rects() -> Dictionary:
 		"left": Rect2(24, v.y - 170, 150, 140), "right": Rect2(190, v.y - 170, 150, 140),
 		"brake": Rect2(v.x - 350, v.y - 150, 150, 120), "gas": Rect2(v.x - 180, v.y - 200, 150, 170),
 		"hand": Rect2(v.x - 350, v.y - 260, 150, 90), "weapon": Rect2(190, v.y - 260, 150, 80),
-		"menu": Rect2(v.x - 536, 16, 120, 60), "night": Rect2(v.x - 404, 16, 120, 60),
-		"cam": Rect2(v.x - 272, 16, 120, 60), "sgu": Rect2(v.x - 140, 16, 120, 60),
+		"menu": Rect2(v.x - 668, 16, 120, 60), "night": Rect2(v.x - 536, 16, 120, 60),
+		"weather": Rect2(v.x - 404, 16, 120, 60), "cam": Rect2(v.x - 272, 16, 120, 60), "sgu": Rect2(v.x - 140, 16, 120, 60),
 	}
 	if foot.on_foot:
 		r.erase("sgu")
@@ -92,7 +92,7 @@ func _draw() -> void:
 	var v := get_viewport_rect().size
 	var foot: Node = main.foot
 	var labels := {"left": "◀", "right": "▶", "brake": "ТОРМОЗ", "gas": "ГАЗ", "sgu": "СГУ", "cam": "КАМЕРА",
-		"night": "ДЕНЬ/НОЧЬ", "hand": "РУЧНИК", "menu": "МЕНЮ", "patrol": "ПАТРУЛЬ", "post": "СТАЦ. ПОСТ", "action": main.action_label(), "fine": "ВЫПИСАТЬ", "detain": "ЗАДЕРЖАТЬ", "release": "ОТПУСТИТЬ",
+		"night": "ДЕНЬ/НОЧЬ", "weather": "ПОГОДА", "hand": "РУЧНИК", "menu": "МЕНЮ", "patrol": "ПАТРУЛЬ", "post": "СТАЦ. ПОСТ", "action": main.action_label(), "fine": "ВЫПИСАТЬ", "detain": "ЗАДЕРЖАТЬ", "release": "ОТПУСТИТЬ",
 		"suspend": "ОТСТРАНИТЬ", "protocol": "СОСТАВИТЬ ПРОТОКОЛ", "exit": "СЕСТЬ" if foot.on_foot else "ВЫЙТИ",
 		"weapon": "КОБУРА" if foot.drawn else "ОРУЖИЕ", "fire": "ОГОНЬ %d" % foot.ammo, "shout": "КРИК", "baton": "ЖЕЗЛ"}
 	if foot.on_foot:
