@@ -30,6 +30,8 @@ func _ready() -> void:
 
 func announce(text: String) -> void:
 	main.hud.say("Событие: " + text, 6.0)
+	if main.dispatch != null:
+		main.dispatch.receive(text)
 
 func start(m: String) -> void:
 	cancel()
