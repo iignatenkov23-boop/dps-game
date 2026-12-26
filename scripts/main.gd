@@ -15,6 +15,11 @@ var engine: Node
 var panel: Control
 var hud: Control
 var cam: Camera3D
+# Desktop camera orbit: right mouse drag, wheel zoom.
+var camera_orbit_yaw := 0.0
+var camera_orbit_pitch := 0.16
+var camera_distance := 7.2
+var camera_drag := false
 
 var yaw := PI * 0.5
 var speed := 0.0
@@ -480,40 +485,65 @@ func _on_road(p: Vector3) -> bool:
 			return true
 	return false
 
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton:
+		if event.button_index == MOUSE_BUTTON_RIGHT:
+			camera_drag = event.pressed
+			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if camera_drag else Input.MOUSE_MODE_VISIBLE
+			get_viewport().set_input_as_handled()
+		elif event.pressed and event.button_index == MOUSE_BUTTON_WHEEL_UP:
+			camera_distance = clampf(camera_distance - 0.8, 3.5, 13.0)
+			get_viewport().set_input_as_handled()
+		elif event.pressed and event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			camera_distance = clampf(camera_distance + 0.8, 3.5, 13.0)
+			get_viewport().set_input_as_handled()
+	elif event is InputEventMouseMotion and camera_drag:
+		if cam_mode == 0 or cam_mode == 2:
+			camera_orbit_yaw -= event.relative.x * 0.0045
+			camera_orbit_pitch = clampf(camera_orbit_pitch - event.relative.y * 0.0035, -0.35, 0.55)
+			get_viewport().set_input_as_handled()
+
 func _camera(d: float) -> void:
 	var fwd := forward()
 	if foot != null and foot.on_foot:
 		var f: Vector3 = foot.forward()
-		var side := Vector3(-f.z, 0, f.x)
-		var back := 1.9 if foot.drawn else 3.8
-		var w: Vector3 = foot.pos - f * back + side * (0.6 if foot.drawn else 0.0) + Vector3(0, 2.0 if foot.drawn else 2.4, 0)
-		w += world.push_out(w, 0.4)
+		var base_yaw := atan2(f.x, f.z)
+		var orbit_dir := Vector3(sin(base_yaw + camera_orbit_yaw), 0, cos(base_yaw + camera_orbit_yaw))
+		var back := 3.0 if foot.drawn else clampf(camera_distance * 0.62, 3.0, 7.5)
+		var want := foot.pos - orbit_dir * back + Vector3(0, 1.8 + camera_orbit_pitch * back, 0)
+		want += world.push_out(want, 0.4)
 		cam.near = 0.2
-		cam.position = cam.position.lerp(w, minf(1.0, d * 8.0))
-		cam.look_at(foot.pos + f * 5.0 + Vector3(0, 1.1, 0))
+		cam.position = cam.position.lerp(want, minf(1.0, d * 8.0))
+		cam.look_at(foot.pos + f * 1.2 + Vector3(0, 1.1, 0))
 		return
 	cam.near = 0.05 if cam_mode == 3 else 0.2
 	if cam_mode == 3:
 		cam.position = car.position + fwd * 0.12 + Vector3(0, 1.08, 0)
 		cam.look_at(cam.position + fwd * 10.0 - Vector3(0, 0.9, 0))
 		return
-	var want: Vector3
-	var look: Vector3
 	if cam_mode == 1:
 		cam.position = car.position + fwd * 0.95 + Vector3(0, 1.45, 0)
 		cam.look_at(cam.position + fwd * 10.0 - Vector3(0, 0.6, 0))
 		return
-	var back := 7.2 if cam_mode == 0 else 14.0
-	want = car.position - fwd * back + Vector3(0, 2.8 if cam_mode == 0 else 6.5, 0)
+	var back := clampf(camera_distance * (1.0 if cam_mode == 0 else 1.85), 4.0, 24.0)
+	var orbit_yaw := yaw + camera_orbit_yaw
+	var orbit_dir := Vector3(sin(orbit_yaw), 0, cos(orbit_yaw))
+	var height := (2.1 if cam_mode == 0 else 5.2) + camera_orbit_pitch * back
+	var want := car.position - orbit_dir * back + Vector3(0, height, 0)
 	want += world.push_out(want, 0.6)
-	cam.position = cam.position.lerp(want, minf(1.0, d * 6.0))
-	look = car.position + fwd * 3.0 + Vector3(0, 1.0, 0)
-	cam.look_at(look)
+	cam.position = cam.position.lerp(want, minf(1.0, d * 7.0))
+	cam.look_at(car.position + fwd * 2.0 + Vector3(0, 1.0, 0))
 
 func _process(d: float) -> void:
 	d = minf(d, 0.05)
 	if hud.doc.is_empty() and not hud.menu:
-		step(d, hud.held)
+		var controls: Dictionary = hud.held.duplicate()
+		controls["gas"] = controls.get("gas", false) or Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP)
+		controls["brake"] = controls.get("brake", false) or Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN)
+		controls["left"] = controls.get("left", false) or Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT)
+		controls["right"] = controls.get("right", false) or Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT)
+		controls["hand"] = controls.get("hand", false) or Input.is_key_pressed(KEY_SPACE)
+		step(d, controls)
 	car.flash(light_mode)
 	_camera(d)
 	world.follow_rain(cam.position)
