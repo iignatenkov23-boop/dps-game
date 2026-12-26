@@ -15,7 +15,7 @@ env:
 jobs:
   build:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 18
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -99,7 +99,7 @@ jobs:
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri mesa-vulkan-drivers >/dev/null
           mkdir -p out
-          timeout 420 xvfb-run -a -s "-screen 0 1280x720x24" godot --rendering-method mobile --audio-driver Dummy --resolution 1280x720 -- --shot=$PWD/out/ 2>&1 | tee out/run.log || true
+          timeout 120 xvfb-run -a -s "-screen 0 1280x720x24" godot --rendering-method mobile --audio-driver Dummy --resolution 1280x720 -- --shot=$PWD/out/ 2>&1 | tee out/run.log || true
       - name: Publish APK
         if: success()
         env:
