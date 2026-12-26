@@ -105,7 +105,7 @@ func step(d: float) -> void:
 			h.animate(d, 0.0)
 			continue
 		# Пешеходы уступают дорогу патрулю со включённым спецсигналом.
-		var signal_near := (main.siren.tone != "" or main.siren.horn) and h.position.distance_to(main.me()) < 20.0
+		var signal_near: bool = (main.siren.tone != "" or main.siren.horn) and h.position.distance_to(main.me()) < 20.0
 		if signal_near and not p.crossing:
 			h.animate(d, 0.0)
 			continue
