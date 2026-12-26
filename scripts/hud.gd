@@ -59,9 +59,9 @@ func rects() -> Dictionary:
 				d[ids[n]] = Rect2(cx - 420.0 * s + n * 212.0 * s, v.y - 90.0 * s, 204.0 * s, 64.0 * s)
 		return d
 	var foot: Node = main.foot
-	var top_w := minf(110.0 * s, (v.x - 32.0 * s) / 5.0)
+	var top_w := minf(110.0 * s, (v.x - 32.0 * s) / 6.0)
 	var top_gap := 4.0 * s
-	var top_x := v.x - 16.0 * s - 5.0 * top_w - 4.0 * top_gap
+	var top_x := v.x - 16.0 * s - 6.0 * top_w - 5.0 * top_gap
 	var bw := minf(130.0 * s, (v.x - 52.0 * s) / 4.0)
 	var bh := 108.0 * s
 	var left_x := 16.0 * s
@@ -79,7 +79,8 @@ func rects() -> Dictionary:
 		"night": Rect2(top_x + top_w + top_gap, 12.0 * s, top_w, 48.0 * s),
 		"weather": Rect2(top_x + (top_w + top_gap) * 2.0, 12.0 * s, top_w, 48.0 * s),
 		"cam": Rect2(top_x + (top_w + top_gap) * 3.0, 12.0 * s, top_w, 48.0 * s),
-		"sgu": Rect2(top_x + (top_w + top_gap) * 4.0, 12.0 * s, top_w, 48.0 * s)
+		"sgu": Rect2(top_x + (top_w + top_gap) * 4.0, 12.0 * s, top_w, 48.0 * s),
+		"radio": Rect2(top_x + (top_w + top_gap) * 5.0, 12.0 * s, top_w, 48.0 * s)
 	}
 	if foot.on_foot:
 		r.erase("sgu")
@@ -129,7 +130,7 @@ func _draw() -> void:
 	var s := _ui_scale()
 	var foot: Node = main.foot
 	var labels := {"left": "◀", "right": "▶", "brake": "ТОРМОЗ", "gas": "ГАЗ", "sgu": "СГУ", "cam": "КАМЕРА",
-		"night": "ДЕНЬ/НОЧЬ", "weather": "ПОГОДА", "hand": "РУЧНИК", "menu": "МЕНЮ", "patrol": "ПАТРУЛЬ", "post": "СТАЦ. ПОСТ", "action": main.action_label(), "fine": "ВЫПИСАТЬ", "detain": "ЗАДЕРЖАТЬ", "release": "ОТПУСТИТЬ",
+		"night": "ДЕНЬ/НОЧЬ", "weather": "ПОГОДА", "hand": "РУЧНИК", "menu": "МЕНЮ", "radio": "РАЦИЯ", "patrol": "ПАТРУЛЬ", "post": "СТАЦ. ПОСТ", "action": main.action_label(), "fine": "ВЫПИСАТЬ", "detain": "ЗАДЕРЖАТЬ", "release": "ОТПУСТИТЬ",
 		"suspend": "ОТСТРАНИТЬ", "protocol": "ПРОТОКОЛ", "exit": "СЕСТЬ" if foot.on_foot else "ВЫЙТИ",
 		"weapon": "КОБУРА" if foot.drawn else "ОРУЖИЕ", "fire": "ОГОНЬ %d" % foot.ammo, "shout": "КРИК", "baton": "ЖЕЗЛ"}
 	if foot.on_foot:
