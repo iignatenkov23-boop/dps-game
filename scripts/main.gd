@@ -841,6 +841,9 @@ func _test() -> void:
 		var p0: Vector3 = foot.pos
 		_run(1.0, {"gas": true})
 		_check("officer walks", foot.pos.distance_to(p0) > 1.5)
+		foot.clear_suspect()
+		target.armed = false
+		target.mode = "stopped"
 		foot.pos = target.node.position + Vector3(0, 0, 2.5)
 		_check("documents button on foot", action_label() == "ПРОВЕРИТЬ ДОКУМЕНТЫ")
 		target.drunk = true
