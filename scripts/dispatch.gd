@@ -33,4 +33,4 @@ func _speak(message: String) -> void:
 	var voices := DisplayServer.tts_get_voices_for_language("ru")
 	if voices.is_empty():
 		return
-	DisplayServer.tts_speak(message, voices[0], 82, 0.0, 1.0)
+	DisplayServer.tts_speak(message, voices[0], 82, 1.0, 1.0)

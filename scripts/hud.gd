@@ -141,6 +141,8 @@ func _draw() -> void:
 		draw_rect(Rect2(Vector2.ZERO, v), Color(0.02, 0.03, 0.07, 0.78))
 		_text(Vector2(v.x * 0.5, v.y * 0.5 - 105.0 * s), "СИМУЛЯТОР ДПС", 64, Color.WHITE, true)
 		_text(Vector2(v.x * 0.5, v.y * 0.5 - 55.0 * s), "Выберите смену", 30, Color(0.7, 0.8, 1.0), true)
+		_text(Vector2(v.x * 0.5, v.y * 0.5 - 15.0 * s), "%s · опыт %d · смен %d" % [main.career.rank(), main.career.xp, main.career.shifts], 17, Color(0.75, 0.85, 0.95), true)
+		_text(Vector2(v.x * 0.5, v.y * 0.5 + 18.0 * s), "Протоколы: %d · задержания: %d · ДТП: %d" % [main.career.protocols, main.career.arrests, main.career.incidents], 16, Color(0.65, 0.76, 0.86), true)
 		_text(Vector2(v.x * 0.5, v.y * 0.5 + 105.0 * s), "Свободный патруль по городу", 22, Color.WHITE, true)
 		_text(Vector2(v.x * 0.5, v.y * 0.5 + 136.0 * s), "Пост ДПС: контроль потока и остановка нарушителей", 19, Color.WHITE, true)
 		_text(Vector2(v.x * 0.5, v.y - 10.0 * s), "Модель авто: E. Chadwick, CC BY 4.0 · Персонажи: Microsoft Rocketbox, MIT", 13, Color(1, 1, 1, 0.6), true)
