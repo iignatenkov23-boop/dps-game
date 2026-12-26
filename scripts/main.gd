@@ -128,6 +128,9 @@ func _on_hud(id: String) -> void:
 		"sgu":
 			_layout_panel()
 			panel.visible = not panel.visible and not foot.on_foot
+		"radio":
+			dispatch.voice_enabled = not dispatch.voice_enabled
+			hud.say("Голосовая радиосвязь: " + ("включена" if dispatch.voice_enabled else "выключена"), 3.0)
 		"cam": cam_mode = (cam_mode + 1) % 4
 		"patrol", "post":
 			career.shifts += 1
