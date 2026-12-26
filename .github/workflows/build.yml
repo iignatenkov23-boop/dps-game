@@ -1,5 +1,7 @@
 name: build-apk
 on:
+  pull_request:
+    branches: ["claude/**", "main"]
   push:
     branches: ["claude/**", "feature/**", "main"]
   workflow_dispatch:
