@@ -804,6 +804,9 @@ func _test() -> void:
 	for i in 45:
 		traffic.step(1.0 / 30.0, car.position)
 	_check("traffic yields to the siren (lane %.1f, x %.0f, turning %s)" % [c.lane, c.node.position.x, not c.curve.is_empty()], c.lane > 4.5)
+	c.node.set_indicator(1)
+	_check("traffic car has animated turn indicators", not c.node.indicator_lamps.is_empty() and c.node.indicator_side == 1)
+	c.node.set_indicator(0)
 	siren.tone = ""
 	traffic.siren_on = false
 	traffic.emergency_active = false
@@ -812,12 +815,14 @@ func _test() -> void:
 	var bad := 0
 	_run(120.0)
 	_check("dispatcher gives a call", duty.make_call("crash") and duty.dest != null)
+	_check("ambulance dispatched to crash", is_instance_valid(duty.ambulance) and not duty.ambulance_lights.is_empty())
 	car.position = duty.dest + Vector3(6, 0, 0)
 	speed = 0.0
 	_check("crash scene can be processed", duty.can_process_scene())
 	duty.process_scene()
 	_run(9.0)
 	_check("crash closed", duty.kind == "")
+	_check("ambulance clears after incident", not is_instance_valid(duty.ambulance))
 	_check("accident report saved to shift log", not duty.reports.is_empty() and duty.reports[0].status == "Оформлено" and career.incidents > 0)
 	_check("stolen car call", duty.make_call("stolen") and duty.wanted != null and duty.wanted.stolen)
 	duty.cancel()
