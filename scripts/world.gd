@@ -2,7 +2,7 @@ extends Node3D
 # Город: сетка улиц с шагом BLOCK, правостороннее движение.
 
 const BLOCK := 80.0
-const HALF := 2                 # улицы с индексами -HALF..HALF
+const HALF := 3                 # улицы с индексами -HALF..HALF
 const EDGE := BLOCK * HALF
 const ROAD := 14.0
 const POST := Vector3(40.0, 0.0, 11.0)   # стационарный пост у центральной улицы
@@ -12,6 +12,9 @@ var lamp_points: PackedVector3Array = []
 var night := false
 var rain := false
 var _rain: CPUParticles3D
+var _snow: CPUParticles3D
+var weather := "clear"
+var time_of_day := 12.0 * 3600.0
 var _roads: Array[StandardMaterial3D] = []
 var _env: Environment
 var _sun: DirectionalLight3D
@@ -101,6 +104,7 @@ func _ready() -> void:
 	_ground()
 	_buildings()
 	_street()
+	_crosswalks()
 	_post()
 	set_night(false)
 
@@ -138,11 +142,13 @@ func _environment() -> void:
 
 func set_night(on: bool) -> void:
 	night = on
+	time_of_day = 22.0 * 3600.0 if on else 12.0 * 3600.0
 	_env.sky.sky_material = _sky_night if on else _sky_day
 	_env.background_energy_multiplier = 0.5 if on else 1.0
 	_env.ambient_light_energy = 1.3 if on else 0.9
-	_env.fog_light_color = Color(0.05, 0.06, 0.1) if on else Color(0.62, 0.68, 0.76)
-	_env.fog_density = 0.006 if on else 0.0022
+	_env.fog_light_color = Color(0.48, 0.52, 0.58) if weather == "fog" else (Color(0.05, 0.06, 0.1) if on else Color(0.62, 0.68, 0.76))
+	_env.fog_density = 0.014 if weather == "fog" else (0.006 if on else 0.0022)
+	_env.fog_enabled = weather == "fog" or on
 	_sun.rotation = Vector3(deg_to_rad(-52), deg_to_rad(38), 0)
 	_sun.light_color = Color(0.55, 0.65, 1.0) if on else Color(1.0, 0.94, 0.84)
 	_sun.light_energy = 0.3 if on else 1.25
@@ -195,7 +201,8 @@ func _buildings() -> void:
 	var shader := Shader.new()
 	shader.code = BUILDING
 	var looks := [["brick", Color(1, 1, 1)], ["brick", Color(1.0, 0.85, 0.7)], ["plaster", Color(0.95, 0.9, 0.78)],
-		["plaster", Color(0.7, 0.8, 0.92)], ["plaster", Color(0.92, 0.72, 0.62)], ["plaster", Color(0.9, 0.9, 0.9)]]
+		["plaster", Color(0.7, 0.8, 0.92)], ["plaster", Color(0.92, 0.72, 0.62)], ["plaster", Color(0.9, 0.9, 0.9)],
+		["brick", Color(0.56, 0.59, 0.62)], ["plaster", Color(0.58, 0.62, 0.64)]]
 	for l in looks:
 		var m := ShaderMaterial.new()
 		m.shader = shader
@@ -215,13 +222,18 @@ func _buildings() -> void:
 			for side in 4:
 				for slot in 3:
 					var along := (slot - 1) * 17.5
+					var industrial := abs(bx) >= 2 or abs(bz) >= 2
 					var h := 3.2 * _rng.randi_range(2, 7) + 0.6
+					if industrial:
+						h = 3.2 * _rng.randi_range(2, 4) + 0.6
 					var w := 15.5
 					var off := Vector3(along, 0, -23.0)
 					if slot != 1:
 						w = 12.0
 						off.x = (slot - 1) * 15.0
 					off = off.rotated(Vector3.UP, side * PI * 0.5)
+					if industrial:
+						w = 19.0
 					var size := Vector3(w, h, 10.0) if side % 2 == 0 else Vector3(10.0, h, w)
 					var p := c + off + Vector3(0, h * 0.5, 0)
 					var r := Rect2(p.x - size.x * 0.5, p.z - size.z * 0.5, size.x, size.z)
@@ -232,7 +244,8 @@ func _buildings() -> void:
 					if overlap:
 						continue
 					walls.append(r)
-					box(size, _bmats[_rng.randi() % _bmats.size()], p)
+					var material_index := _rng.randi_range(6, 7) if industrial else _rng.randi_range(0, 5)
+					box(size, _bmats[material_index], p)
 					box(Vector3(size.x + 0.5, 0.35, size.z + 0.5), roof, p + Vector3(0, h * 0.5 + 0.15, 0))
 					box(Vector3(2.0, 1.2, 2.0), roof, p + Vector3(_rng.randf_range(-3, 3), h * 0.5 + 0.8, _rng.randf_range(-3, 3)))
 
@@ -298,6 +311,22 @@ func _street() -> void:
 	leaf.uv1_scale = Vector3(3, 2, 1)
 	leaf.roughness = 0.95
 	_multi(lm, leaf, leaves)
+
+func _crosswalks() -> void:
+	var paint := mat(Color(0.9, 0.91, 0.88), 0.92)
+	# Зебры на середине кварталов, где пешеходы переходят поперечные улицы.
+	for gx in range(-HALF, HALF + 1):
+		for seg in range(-HALF, HALF):
+			var z := (seg + 0.5) * BLOCK
+			for stripe in range(-3, 4):
+				box(Vector3(ROAD - 1.0, 0.035, 0.52), paint,
+					Vector3(gx * BLOCK, 0.105, z + stripe * 1.65))
+	for gz in range(-HALF, HALF + 1):
+		for seg in range(-HALF, HALF):
+			var x := (seg + 0.5) * BLOCK
+			for stripe in range(-3, 4):
+				box(Vector3(0.52, 0.035, ROAD - 1.0), paint,
+					Vector3(x + stripe * 1.65, 0.105, gz * BLOCK))
 
 func _post() -> void:
 	var p := POST + Vector3(0, 0, 3.0)
@@ -391,6 +420,63 @@ func set_rain(on: bool) -> void:
 	_rain.emitting = on
 	_rain.visible = on
 
+func set_weather(kind: String) -> void:
+	weather = kind
+	set_rain(kind == "rain")
+	if kind == "snow":
+		for road in _roads:
+			road.roughness = 0.28
+			road.albedo_color = Color(0.62, 0.66, 0.72)
+	if _env != null:
+		_env.fog_enabled = kind == "fog" or night
+		_env.fog_density = 0.014 if kind == "fog" else (0.006 if night else 0.0022)
+		_env.fog_light_color = Color(0.48, 0.52, 0.58) if kind == "fog" else (Color(0.05, 0.06, 0.1) if night else Color(0.62, 0.68, 0.76))
+	if kind == "snow":
+		if _snow == null:
+			_snow = CPUParticles3D.new()
+			var flake := QuadMesh.new()
+			flake.size = Vector2(0.055, 0.055)
+			var mat_snow := StandardMaterial3D.new()
+			mat_snow.albedo_color = Color(0.92, 0.95, 1.0, 0.82)
+			mat_snow.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			mat_snow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			mat_snow.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+			flake.material = mat_snow
+			_snow.mesh = flake
+			_snow.amount = 260
+			_snow.lifetime = 5.0
+			_snow.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+			_snow.emission_box_extents = Vector3(18, 2, 18)
+			_snow.direction = Vector3(0.15, -1.0, 0.08)
+			_snow.spread = 18.0
+			_snow.gravity = Vector3(0, -0.8, 0)
+			_snow.initial_velocity_min = 0.8
+			_snow.initial_velocity_max = 1.8
+			_snow.local_coords = false
+			add_child(_snow)
+		_snow.emitting = true
+		_snow.visible = true
+	elif _snow != null:
+		_snow.emitting = false
+		_snow.visible = false
+
+func _process(d: float) -> void:
+	# Один игровой день занимает около 48 минут реального времени.
+	time_of_day = fposmod(time_of_day + d * 30.0, 86400.0)
+	var should_be_night := time_of_day < 6.0 * 3600.0 or time_of_day >= 20.0 * 3600.0
+	if should_be_night != night:
+		# Сохраняем естественный ход времени при переходе через рассвет/закат.
+		night = should_be_night
+		_env.sky.sky_material = _sky_night if night else _sky_day
+		_env.background_energy_multiplier = 0.5 if night else 1.0
+		_env.ambient_light_energy = 1.3 if night else 0.9
+		_env.fog_light_color = Color(0.48, 0.52, 0.58) if weather == "fog" else (Color(0.05, 0.06, 0.1) if night else Color(0.62, 0.68, 0.76))
+		_env.fog_density = 0.014 if weather == "fog" else (0.006 if night else 0.0022)
+		_env.fog_enabled = weather == "fog" or night
+	_sun.rotation.x = (time_of_day / 86400.0) * TAU - PI * 0.5
+
 func follow_rain(at: Vector3) -> void:
-	if rain:
+	if rain and _rain != null:
 		_rain.position = at + Vector3(0, 11, 0)
+	if weather == "snow" and _snow != null:
+		_snow.position = at + Vector3(0, 10, 0)

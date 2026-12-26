@@ -1,5 +1,5 @@
 extends Control
-# Кнопки управления, спидометр, мини-карта, окно проверки документов.
+# Сенсорный интерфейс: масштабируется под телефоны и планшеты.
 
 signal pressed(id: String)
 
@@ -14,7 +14,11 @@ var _touch := {}
 
 func _ready() -> void:
 	set_anchors_preset(PRESET_FULL_RECT)
-	mouse_filter = MOUSE_FILTER_IGNORE
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+func _ui_scale() -> float:
+	var v := get_viewport_rect().size
+	return clampf(minf(v.x / 760.0, v.y / 720.0), 0.65, 1.0)
 
 func say(t: String, sec := 4.0) -> void:
 	message = t
@@ -22,42 +26,73 @@ func say(t: String, sec := 4.0) -> void:
 
 func rects() -> Dictionary:
 	var v := get_viewport_rect().size
+	var s := _ui_scale()
 	var cx := v.x * 0.5
 	if menu:
-		return {"patrol": Rect2(cx - 330, v.y * 0.5 - 40, 320, 130), "post": Rect2(cx + 10, v.y * 0.5 - 40, 320, 130)}
+		var bw := minf(320.0 * s, v.x - 32.0)
+		var bh := 82.0 * s
+		if v.x < 700.0:
+			return {"patrol": Rect2(cx - bw * 0.5, v.y * 0.48 - bh, bw, bh),
+				"post": Rect2(cx - bw * 0.5, v.y * 0.48 + 12.0 * s, bw, bh)}
+		return {"patrol": Rect2(cx - bw - 8.0 * s, v.y * 0.5 - bh * 0.5, bw, bh),
+			"post": Rect2(cx + 8.0 * s, v.y * 0.5 - bh * 0.5, bw, bh)}
 	if not doc.is_empty():
 		if doc.stage == "check":
-			return {"protocol": Rect2(cx - 300, 560, 290, 80), "release": Rect2(cx + 10, 560, 290, 80)}
+			var bw := minf(290.0 * s, (v.x - 36.0 * s) * 0.5)
+			return {"protocol": Rect2(cx - bw - 4.0 * s, v.y - 78.0 * s, bw, 58.0 * s),
+				"release": Rect2(cx + 4.0 * s, v.y - 78.0 * s, bw, 58.0 * s)}
 		var d := {}
 		var i := 0
-		for k in Protocol.ARTICLES:
-			d["art_" + k] = Rect2(cx - 420 + (i % 2) * 425, 180 + (i / 2) * 84, 415, 76)
-			i += 1
+		if v.x < 700.0:
+			for k in Protocol.ARTICLES:
+				d["art_" + k] = Rect2(14.0 * s, 176.0 * s + i * 48.0 * s, v.x - 28.0 * s, 43.0 * s)
+				i += 1
+		else:
+			for k in Protocol.ARTICLES:
+				d["art_" + k] = Rect2(cx - 420.0 * s + (i % 2) * 425.0 * s, 180.0 * s + (i / 2) * 84.0 * s, 415.0 * s, 76.0 * s)
+				i += 1
 		var ids := ["fine", "suspend", "detain", "release"]
 		for n in 4:
-			d[ids[n]] = Rect2(cx - 420 + n * 212, 575, 204, 80)
+			if v.x < 700.0:
+				d[ids[n]] = Rect2(14.0 * s + (n % 2) * (v.x * 0.5 - 8.0 * s), v.y - 94.0 * s + (n / 2) * 46.0 * s, v.x * 0.5 - 18.0 * s, 40.0 * s)
+			else:
+				d[ids[n]] = Rect2(cx - 420.0 * s + n * 212.0 * s, v.y - 90.0 * s, 204.0 * s, 64.0 * s)
 		return d
 	var foot: Node = main.foot
+	var top_w := minf(110.0 * s, (v.x - 32.0 * s) / 5.0)
+	var top_gap := 4.0 * s
+	var top_x := v.x - 16.0 * s - 5.0 * top_w - 4.0 * top_gap
+	var bw := minf(130.0 * s, (v.x - 52.0 * s) / 4.0)
+	var bh := 108.0 * s
+	var left_x := 16.0 * s
+	var right_x := left_x + bw + 8.0 * s
+	var brake_x := v.x - 2.0 * bw - 24.0 * s
+	var gas_x := v.x - bw - 16.0 * s
 	var r := {
-		"left": Rect2(24, v.y - 170, 150, 140), "right": Rect2(190, v.y - 170, 150, 140),
-		"brake": Rect2(v.x - 350, v.y - 150, 150, 120), "gas": Rect2(v.x - 180, v.y - 200, 150, 170),
-		"hand": Rect2(v.x - 350, v.y - 260, 150, 90), "weapon": Rect2(190, v.y - 260, 150, 80),
-		"menu": Rect2(v.x - 536, 16, 120, 60), "night": Rect2(v.x - 404, 16, 120, 60),
-		"cam": Rect2(v.x - 272, 16, 120, 60), "sgu": Rect2(v.x - 140, 16, 120, 60),
+		"left": Rect2(left_x, v.y - bh - 16.0 * s, bw, bh),
+		"right": Rect2(right_x, v.y - bh - 16.0 * s, bw, bh),
+		"brake": Rect2(brake_x, v.y - 16.0 * s - 88.0 * s, bw, 88.0 * s),
+		"gas": Rect2(gas_x, v.y - bh - 16.0 * s, bw, bh),
+		"hand": Rect2(brake_x, v.y - bh - 112.0 * s, bw, 82.0 * s),
+		"weapon": Rect2(right_x, v.y - bh - 112.0 * s, bw, 82.0 * s),
+		"menu": Rect2(top_x, 12.0 * s, top_w, 48.0 * s),
+		"night": Rect2(top_x + top_w + top_gap, 12.0 * s, top_w, 48.0 * s),
+		"weather": Rect2(top_x + (top_w + top_gap) * 2.0, 12.0 * s, top_w, 48.0 * s),
+		"cam": Rect2(top_x + (top_w + top_gap) * 3.0, 12.0 * s, top_w, 48.0 * s),
+		"sgu": Rect2(top_x + (top_w + top_gap) * 4.0, 12.0 * s, top_w, 48.0 * s)
 	}
 	if foot.on_foot:
 		r.erase("sgu")
-		r.erase("cam")
-		r["shout"] = Rect2(v.x - 540, v.y - 150, 160, 120)
-		r["baton"] = Rect2(v.x - 540, v.y - 260, 160, 90)
+		r["shout"] = Rect2(left_x, v.y - bh - 16.0 * s, bw, bh)
+		r["baton"] = Rect2(left_x, v.y - bh - 112.0 * s, bw, 82.0 * s)
 		if foot.pos.distance_to(main.car.position) < 4.0:
-			r["exit"] = Rect2(24, v.y - 260, 150, 80)
+			r["exit"] = Rect2(left_x, v.y - 112.0 * s, bw, 76.0 * s)
 	elif absf(main.speed) < 1.0:
-		r["exit"] = Rect2(24, v.y - 260, 150, 80)
+		r["exit"] = Rect2(left_x, v.y - 112.0 * s, bw, 76.0 * s)
 	if foot.drawn:
-		r["fire"] = Rect2(v.x - 180, v.y - 315, 150, 100)
+		r["fire"] = Rect2(gas_x, v.y - bh - 120.0 * s, bw, 82.0 * s)
 	if main.action_label() != "":
-		r["action"] = Rect2(cx - 170, v.y - 130, 340, 90)
+		r["action"] = Rect2(cx - minf(170.0 * s, v.x * 0.42), v.y - 126.0 * s, minf(340.0 * s, v.x * 0.84), 76.0 * s)
 	return r
 
 func _input(e: InputEvent) -> void:
@@ -83,108 +118,103 @@ func _process(d: float) -> void:
 
 func _text(p: Vector2, t: String, sz: int, col := Color.WHITE, center := false) -> void:
 	var f := ThemeDB.fallback_font
+	var size := maxi(12, roundi(float(sz) * _ui_scale()))
 	if center:
-		p.x -= f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x * 0.5
-	draw_string_outline(f, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, sz, 6, Color(0, 0, 0, 0.75))
-	draw_string(f, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, sz, col)
+		p.x -= f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x * 0.5
+	draw_string_outline(f, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 4, Color(0, 0, 0, 0.75))
+	draw_string(f, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, size, col)
 
 func _draw() -> void:
 	var v := get_viewport_rect().size
+	var s := _ui_scale()
 	var foot: Node = main.foot
 	var labels := {"left": "◀", "right": "▶", "brake": "ТОРМОЗ", "gas": "ГАЗ", "sgu": "СГУ", "cam": "КАМЕРА",
-		"night": "ДЕНЬ/НОЧЬ", "hand": "РУЧНИК", "menu": "МЕНЮ", "patrol": "ПАТРУЛЬ", "post": "СТАЦ. ПОСТ", "action": main.action_label(), "fine": "ВЫПИСАТЬ", "detain": "ЗАДЕРЖАТЬ", "release": "ОТПУСТИТЬ",
-		"suspend": "ОТСТРАНИТЬ", "protocol": "СОСТАВИТЬ ПРОТОКОЛ", "exit": "СЕСТЬ" if foot.on_foot else "ВЫЙТИ",
+		"night": "ДЕНЬ/НОЧЬ", "weather": "ПОГОДА", "hand": "РУЧНИК", "menu": "МЕНЮ", "patrol": "ПАТРУЛЬ", "post": "СТАЦ. ПОСТ", "action": main.action_label(), "fine": "ВЫПИСАТЬ", "detain": "ЗАДЕРЖАТЬ", "release": "ОТПУСТИТЬ",
+		"suspend": "ОТСТРАНИТЬ", "protocol": "ПРОТОКОЛ", "exit": "СЕСТЬ" if foot.on_foot else "ВЫЙТИ",
 		"weapon": "КОБУРА" if foot.drawn else "ОРУЖИЕ", "fire": "ОГОНЬ %d" % foot.ammo, "shout": "КРИК", "baton": "ЖЕЗЛ"}
 	if foot.on_foot:
 		labels.merge({"gas": "ВПЕРЁД", "brake": "НАЗАД", "hand": "БЕГ"}, true)
 	for k in Protocol.ARTICLES:
-		labels["art_" + k] = Protocol.ARTICLES[k][0] + "\n" + Protocol.ARTICLES[k][1]
+		labels["art_" + k] = Protocol.ARTICLES[k][0] + "  " + Protocol.ARTICLES[k][1]
 	if menu:
-		draw_rect(Rect2(Vector2.ZERO, v), Color(0.02, 0.03, 0.07, 0.72))
-		_text(Vector2(v.x * 0.5, v.y * 0.5 - 150), "СИМУЛЯТОР ДПС", 64, Color.WHITE, true)
-		_text(Vector2(v.x * 0.5, v.y * 0.5 - 90), "Выберите смену", 30, Color(0.7, 0.8, 1.0), true)
-		_text(Vector2(v.x * 0.5, v.y * 0.5 + 230), main.career.summary(), 22, Color(1.0, 0.9, 0.5), true)
-		_text(Vector2(v.x * 0.5, v.y * 0.5 + 150), "Патруль: вызовы дежурной части и нарушители в городе", 22, Color.WHITE, true)
-		_text(Vector2(v.x * 0.5, v.y * 0.5 + 184), "Пост: останавливайте жезлом, уезжающих догоняйте", 22, Color.WHITE, true)
-		_text(Vector2(v.x * 0.5, v.y - 12), "Модель авто: E. Chadwick, CC BY 4.0. Люди: Microsoft Rocketbox, MIT. Текстуры: Poly Haven, CC0", 14, Color(1, 1, 1, 0.6), true)
+		draw_rect(Rect2(Vector2.ZERO, v), Color(0.02, 0.03, 0.07, 0.78))
+		_text(Vector2(v.x * 0.5, v.y * 0.5 - 105.0 * s), "СИМУЛЯТОР ДПС", 64, Color.WHITE, true)
+		_text(Vector2(v.x * 0.5, v.y * 0.5 - 55.0 * s), "Выберите смену", 30, Color(0.7, 0.8, 1.0), true)
+		_text(Vector2(v.x * 0.5, v.y * 0.5 + 105.0 * s), "Свободный патруль по городу", 22, Color.WHITE, true)
+		_text(Vector2(v.x * 0.5, v.y * 0.5 + 136.0 * s), "Пост ДПС: контроль потока и остановка нарушителей", 19, Color.WHITE, true)
+		_text(Vector2(v.x * 0.5, v.y - 10.0 * s), "Модель авто: E. Chadwick, CC BY 4.0 · Персонажи: Microsoft Rocketbox, MIT", 13, Color(1, 1, 1, 0.6), true)
 	if not doc.is_empty():
-		draw_rect(Rect2(v.x * 0.5 - 450, 70, 900, 610), Color(0.05, 0.07, 0.11, 0.97))
+		var panel_w := v.x - 24.0 * s
+		var panel_h := v.y - 100.0 * s
+		draw_rect(Rect2(12.0 * s, 48.0 * s, panel_w, panel_h), Color(0.05, 0.07, 0.11, 0.97))
 		if doc.stage == "check":
-			var y := 130.0
+			var y := 110.0 * s
 			for line in doc.lines:
-				_text(Vector2(v.x * 0.5 - 400, y), line, 28)
-				y += 52.0
+				_text(Vector2(24.0 * s, y), line, 22)
+				y += 43.0 * s
 		else:
-			_text(Vector2(v.x * 0.5, 115), "ПРОТОКОЛ ОБ АДМИНИСТРАТИВНОМ ПРАВОНАРУШЕНИИ", 26, Color.WHITE, true)
-			_text(Vector2(v.x * 0.5, 155), "Отметьте статьи КоАП и выберите меру", 22, Color(0.7, 0.8, 1.0), true)
+			_text(Vector2(v.x * 0.5, 86.0 * s), "ПРОТОКОЛ: ОТМЕТЬТЕ НАРУШЕНИЯ", 24, Color.WHITE, true)
 	var rs := rects()
 	for k in rs:
 		var r: Rect2 = rs[k]
-		var s := StyleBoxFlat.new()
+		var style := StyleBoxFlat.new()
 		var on: bool = held.has(k)
 		if k.begins_with("art_"):
 			on = doc.picked.has(k.substr(4))
-		s.bg_color = Color(0.75, 0.55, 0.1, 0.85) if on else Color(0.08, 0.1, 0.16, 0.65)
-		s.set_corner_radius_all(18)
-		s.set_border_width_all(2)
-		s.border_color = Color(1, 1, 1, 0.35)
-		draw_style_box(s, r)
-		var sz := 44 if k == "left" or k == "right" else 22
-		var parts: PackedStringArray = String(labels[k]).split("\n")
-		if parts.size() > 1:
-			_text(r.get_center() + Vector2(0, -6), parts[0], 20, Color.WHITE, true)
-			_text(r.get_center() + Vector2(0, 24), parts[1], 18, Color(1.0, 0.9, 0.5), true)
-		else:
-			_text(r.get_center() + Vector2(0, sz * 0.35), labels[k], sz, Color.WHITE, true)
+		style.bg_color = Color(0.75, 0.55, 0.1, 0.9) if on else Color(0.08, 0.1, 0.16, 0.78)
+		style.set_corner_radius_all(roundi(12.0 * s))
+		style.set_border_width_all(1)
+		style.border_color = Color(1, 1, 1, 0.35)
+		draw_style_box(style, r)
+		var sz := 38 if k == "left" or k == "right" else (18 if k.begins_with("art_") else 20)
+		_text(r.get_center() + Vector2(0, sz * 0.34 * s), labels[k], sz, Color.WHITE, true)
 	if message != "":
-		_text(Vector2(v.x * 0.5, 160), message, 24, Color(1.0, 0.9, 0.4), true)
+		_text(Vector2(v.x * 0.5, 145.0 * s), message, 22, Color(1.0, 0.9, 0.4), true)
 	if menu or not doc.is_empty():
 		return
-	_text(Vector2(250, 142), "%s · машина %d%%" % [main.career.rank(), roundi(main.health)], 20, Color(1.0, 0.5, 0.4) if main.health < 50.0 else Color.WHITE)
+	_text(Vector2(16.0 * s, 92.0 * s), "%s · машина %d%%" % [main.career.rank(), roundi(main.health)], 17, Color(1.0, 0.5, 0.4) if main.health < 50.0 else Color.WHITE)
 	if foot.drawn:
 		var c := v * 0.5
-		draw_arc(c + Vector2(0, -30), 9.0, 0.0, TAU, 20, Color(1, 1, 1, 0.8), 2.0)
+		draw_arc(c + Vector2(0, -30.0 * s), 9.0 * s, 0.0, TAU, 20, Color(1, 1, 1, 0.8), 2.0)
 	if not foot.on_foot:
-		_text(Vector2(v.x * 0.5, v.y - 180), "%d км/ч" % roundi(absf(main.speed) * 3.6), 44, Color.WHITE, true)
-	_text(Vector2(250, 40), "Очки: %d   Остановок: %d" % [main.score, main.stops], 24)
+		_text(Vector2(v.x * 0.5, v.y - 145.0 * s), "%d км/ч" % roundi(absf(main.speed) * 3.6), 38, Color.WHITE, true)
+	_text(Vector2(16.0 * s, 122.0 * s), "Очки: %d   Остановок: %d" % [main.score, main.stops], 18)
 	if main.radar_text != "":
-		_text(Vector2(250, 74), main.radar_text, 22, Color(0.5, 1.0, 0.6))
+		_text(Vector2(16.0 * s, 150.0 * s), main.radar_text, 17, Color(0.5, 1.0, 0.6))
 	if main.duty.dest != null:
 		var m: float = main.car.position.distance_to(main.duty.dest)
 		var to: Vector3 = main.duty.dest - main.car.position
 		var turn := wrapf(atan2(to.x, to.z) - main.yaw, -PI, PI)
 		var side := "прямо" if absf(turn) < 0.5 else ("сзади" if absf(turn) > 2.5 else ("налево" if turn > 0 else "направо"))
-		_text(Vector2(250, 108), "%s: %d м, %s" % [main.duty.title, roundi(m), side], 24, Color(1.0, 0.6, 0.3))
+		_text(Vector2(16.0 * s, 178.0 * s), "%s: %d м, %s" % [main.duty.title, roundi(m), side], 17, Color(1.0, 0.6, 0.3))
 	var t = main.target
 	if t != null and t.mode == "flee":
 		var to: Vector3 = t.node.position - main.me()
 		var turn := wrapf(atan2(to.x, to.z) - main.yaw, -PI, PI)
-		var at := Vector2(v.x * 0.5, 215.0)
+		var at := Vector2(v.x * 0.5, 215.0 * s)
 		var dir := Vector2(0, -1).rotated(-turn)
-		draw_colored_polygon(PackedVector2Array([at + dir * 34, at + dir.rotated(2.4) * 24, at + dir.rotated(-2.4) * 24]), Color(1.0, 0.25, 0.15))
-		draw_rect(Rect2(v.x * 0.5 - 130, 262, 260, 16), Color(0, 0, 0, 0.6))
-		draw_rect(Rect2(v.x * 0.5 - 130, 262, 2.6 * clampf(main.pressure, 0.0, 100.0), 16), Color(1.0, 0.75, 0.1))
-		_text(Vector2(v.x * 0.5, 304), "%d м · давление на водителя" % roundi(to.length()), 20, Color.WHITE, true)
-	_map(Rect2(20, 20, 200, 200))
+		draw_colored_polygon(PackedVector2Array([at + dir * 28.0 * s, at + dir.rotated(2.4) * 20.0 * s, at + dir.rotated(-2.4) * 20.0 * s]), Color(1.0, 0.25, 0.15))
+		draw_rect(Rect2(v.x * 0.5 - 110.0 * s, 250.0 * s, 220.0 * s, 12.0 * s), Color(0, 0, 0, 0.6))
+		draw_rect(Rect2(v.x * 0.5 - 110.0 * s, 250.0 * s, 2.2 * s * clampf(main.pressure, 0.0, 100.0), 12.0 * s), Color(1.0, 0.75, 0.1))
+	_map(Rect2(16.0 * s, 16.0 * s, 150.0 * s, 150.0 * s))
 
 func _map(r: Rect2) -> void:
 	draw_rect(r, Color(0.05, 0.08, 0.06, 0.75))
 	var w: Node = main.world
 	var k: float = r.size.x / (w.EDGE * 2.0 + 30.0)
 	var c := r.get_center()
-	# карта: север сверху, ось X отражена, чтобы повороты совпадали с видом из машины
 	var to := func(p: Vector3) -> Vector2: return c + Vector2(-p.x, -p.z) * k
 	for i in range(-w.HALF, w.HALF + 1):
-		draw_line(to.call(Vector3(i * w.BLOCK, 0, -w.EDGE)), to.call(Vector3(i * w.BLOCK, 0, w.EDGE)), Color(0.4, 0.42, 0.45), 4)
-		draw_line(to.call(Vector3(-w.EDGE, 0, i * w.BLOCK)), to.call(Vector3(w.EDGE, 0, i * w.BLOCK)), Color(0.4, 0.42, 0.45), 4)
-	draw_rect(Rect2(to.call(w.POST) - Vector2(4, 4), Vector2(8, 8)), Color(0.2, 0.5, 1.0))
+		draw_line(to.call(Vector3(i * w.BLOCK, 0, -w.EDGE)), to.call(Vector3(i * w.BLOCK, 0, w.EDGE)), Color(0.4, 0.42, 0.45), 3.0)
+		draw_line(to.call(Vector3(-w.EDGE, 0, i * w.BLOCK)), to.call(Vector3(w.EDGE, 0, i * w.BLOCK)), Color(0.4, 0.42, 0.45), 3.0)
+	draw_rect(Rect2(to.call(w.POST) - Vector2(3, 3), Vector2(6, 6)), Color(0.2, 0.5, 1.0))
 	for car in main.traffic.cars:
 		var hot: bool = car == main.target
-		draw_circle(to.call(car.node.position), 5.0 if hot else 2.5, Color(1.0, 0.2, 0.15) if hot else Color(0.8, 0.8, 0.8))
+		draw_circle(to.call(car.node.position), 4.0 if hot else 2.0, Color(1.0, 0.2, 0.15) if hot else Color(0.8, 0.8, 0.8))
 	if main.duty.dest != null:
-		draw_circle(to.call(main.duty.dest), 7.0, Color(1.0, 0.55, 0.1))
+		draw_circle(to.call(main.duty.dest), 5.0, Color(1.0, 0.55, 0.1))
 	if main.foot.on_foot:
-		draw_circle(to.call(main.foot.pos), 4.0, Color(0.3, 1.0, 0.3))
+		draw_circle(to.call(main.foot.pos), 3.0, Color(0.3, 1.0, 0.3))
 	var me: Vector2 = to.call(main.car.position)
 	var f := Vector2(-sin(main.yaw), -cos(main.yaw))
-	draw_colored_polygon(PackedVector2Array([me + f * 9, me + f.rotated(2.5) * 7, me + f.rotated(-2.5) * 7]), Color(0.2, 0.8, 1.0))
+	draw_colored_polygon(PackedVector2Array([me + f * 7.0, me + f.rotated(2.5) * 5.0, me + f.rotated(-2.5) * 5.0]), Color(0.2, 0.8, 1.0))

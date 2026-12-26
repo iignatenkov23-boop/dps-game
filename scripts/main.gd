@@ -15,6 +15,16 @@ var engine: Node
 var panel: Control
 var hud: Control
 var cam: Camera3D
+# Desktop camera orbit: right mouse drag, wheel zoom.
+var camera_orbit_yaw := 0.0
+var camera_orbit_pitch := 0.16
+var camera_distance := 7.2
+var camera_drag := false
+var _touch_camera_index := -1
+
+var weather_index := 0
+var _weather_tick := 105.0
+const WEATHER_NAMES := ["ЯСНО", "ДОЖДЬ", "ТУМАН", "СНЕГ"]
 
 var yaw := PI * 0.5
 var speed := 0.0
@@ -124,6 +134,11 @@ func _on_hud(id: String) -> void:
 			panel.visible = false
 			career.save()
 		"night": world.set_night(not world.night)
+		"weather":
+			weather_index = (weather_index + 1) % WEATHER_NAMES.size()
+			world.set_weather(["clear", "rain", "fog", "snow"][weather_index])
+			traffic.wet = weather_index == 1 or weather_index == 3
+			hud.say("Погода: " + WEATHER_NAMES[weather_index], 3.0)
 		"action": _action()
 		"exit":
 			if foot.on_foot:
@@ -146,11 +161,11 @@ func start_shift(mode: String) -> void:
 	car.set_damage(health)
 	hud.doc = {}
 	duty.start(mode)
-	var wet: bool = randf() < 0.3 and career.persist
-	world.set_rain(wet)
-	traffic.wet = wet
-	if wet:
-		hud.say("Идёт дождь: тормозной путь длиннее", 5.0)
+	weather_index = [0, 0, 0, 1, 1, 2, 3][randi() % 7] if career.persist else 0
+	world.set_weather(["clear", "rain", "fog", "snow"][weather_index])
+	traffic.wet = weather_index == 1 or weather_index == 3
+	if weather_index > 0:
+		hud.say("Погода: " + WEATHER_NAMES[weather_index] + ". Учитывайте видимость и сцепление.", 5.0)
 
 func me() -> Vector3:
 	return foot.pos if foot != null and foot.on_foot else car.position
@@ -352,6 +367,14 @@ func _verdict(id: String) -> void:
 	release_car(t)
 
 func step(d: float, inp: Dictionary) -> void:
+	_weather_tick -= d
+	if _weather_tick <= 0.0:
+		_weather_tick = randf_range(95.0, 145.0)
+		if randf() < 0.55:
+			weather_index = (weather_index + randi_range(1, 3)) % WEATHER_NAMES.size()
+			world.set_weather(["clear", "rain", "fog", "snow"][weather_index])
+			traffic.wet = weather_index == 1 or weather_index == 3
+			hud.say("Погода меняется: " + WEATHER_NAMES[weather_index], 5.0)
 	if foot.on_foot:
 		_player(d, {"brake": absf(speed) > 0.3 and speed > 0.0})
 	else:
@@ -364,7 +387,7 @@ func step(d: float, inp: Dictionary) -> void:
 		var before: int = career.rank_index()
 		career.xp += gained
 		if career.rank_index() > before:
-			duty.radio("Поздравляем! Вам присвоено звание: %s." % career.rank())
+			duty.announce("Поздравляем! Вам присвоено звание: %s." % career.rank())
 	_save_t -= d
 	if _save_t <= 0.0:
 		_save_t = 15.0
@@ -409,7 +432,7 @@ func _player(d: float, inp: Dictionary) -> void:
 	if gas:
 		speed += (14.0 if speed < 0.0 else 11.0 * (1.0 - maxf(speed, 0.0) / 62.0)) * d
 	elif brake:
-		speed -= ((10.0 if world.rain else 15.0) if speed > 0.3 else 4.0) * d
+		speed -= ((10.0 if world.rain or world.weather == "snow" else 15.0) if speed > 0.3 else 4.0) * d
 		speed = maxf(speed, -8.0)
 	else:
 		speed = move_toward(speed, 0.0, (1.2 + 0.0012 * speed * speed) * d)
@@ -426,7 +449,7 @@ func _player(d: float, inp: Dictionary) -> void:
 	yaw -= rate * d
 	var fwd := forward()
 	var grip := 1.4 if hand else (4.5 if off_road else 7.5)
-	if world.rain:
+	if world.rain or world.weather == "snow":
 		grip *= 0.6
 	vel = vel.lerp(fwd * speed, 1.0 - exp(-grip * d))
 	var pitch := -0.02 if gas and speed < 25.0 else (0.035 if brake and speed > 1.0 else 0.0)
@@ -480,40 +503,82 @@ func _on_road(p: Vector3) -> bool:
 			return true
 	return false
 
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton:
+		if event.button_index == MOUSE_BUTTON_RIGHT:
+			camera_drag = event.pressed
+			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if camera_drag else Input.MOUSE_MODE_VISIBLE
+			get_viewport().set_input_as_handled()
+		elif event.pressed and event.button_index == MOUSE_BUTTON_WHEEL_UP:
+			camera_distance = clampf(camera_distance - 0.8, 3.5, 13.0)
+			get_viewport().set_input_as_handled()
+		elif event.pressed and event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			camera_distance = clampf(camera_distance + 0.8, 3.5, 13.0)
+			get_viewport().set_input_as_handled()
+	elif event is InputEventMouseMotion and camera_drag:
+		if cam_mode == 0 or cam_mode == 2:
+			camera_orbit_yaw -= event.relative.x * 0.0045
+			camera_orbit_pitch = clampf(camera_orbit_pitch - event.relative.y * 0.0035, -0.35, 0.55)
+			get_viewport().set_input_as_handled()
+	elif event is InputEventScreenTouch:
+		if event.pressed:
+			var view := get_viewport_rect().size
+			# Правая центральная зона экрана зарезервирована для вращения камеры.
+			if event.position.x > view.x * 0.52 and event.position.y > view.y * 0.18 and event.position.y < view.y * 0.68:
+				_touch_camera_index = event.index
+		else:
+			if event.index == _touch_camera_index:
+				_touch_camera_index = -1
+	elif event is InputEventScreenDrag and event.index == _touch_camera_index:
+		if cam_mode == 0 or cam_mode == 2:
+			camera_orbit_yaw -= event.relative.x * 0.006
+			camera_orbit_pitch = clampf(camera_orbit_pitch - event.relative.y * 0.0045, -0.35, 0.55)
+		get_viewport().set_input_as_handled()
+	elif event is InputEventMagnifyGesture:
+		camera_distance = clampf(camera_distance / maxf(event.factor, 0.1), 3.5, 13.0)
+		get_viewport().set_input_as_handled()
+
 func _camera(d: float) -> void:
 	var fwd := forward()
 	if foot != null and foot.on_foot:
 		var f: Vector3 = foot.forward()
-		var side := Vector3(-f.z, 0, f.x)
-		var back := 1.9 if foot.drawn else 3.8
-		var w: Vector3 = foot.pos - f * back + side * (0.6 if foot.drawn else 0.0) + Vector3(0, 2.0 if foot.drawn else 2.4, 0)
-		w += world.push_out(w, 0.4)
+		var base_yaw := atan2(f.x, f.z)
+		var orbit_dir := Vector3(sin(base_yaw + camera_orbit_yaw), 0, cos(base_yaw + camera_orbit_yaw))
+		var back := 3.0 if foot.drawn else clampf(camera_distance * 0.62, 3.0, 7.5)
+		var want := foot.pos - orbit_dir * back + Vector3(0, 1.8 + camera_orbit_pitch * back, 0)
+		want += world.push_out(want, 0.4)
 		cam.near = 0.2
-		cam.position = cam.position.lerp(w, minf(1.0, d * 8.0))
-		cam.look_at(foot.pos + f * 5.0 + Vector3(0, 1.1, 0))
+		cam.position = cam.position.lerp(want, minf(1.0, d * 8.0))
+		cam.look_at(foot.pos + f * 1.2 + Vector3(0, 1.1, 0))
 		return
 	cam.near = 0.05 if cam_mode == 3 else 0.2
 	if cam_mode == 3:
 		cam.position = car.position + fwd * 0.12 + Vector3(0, 1.08, 0)
 		cam.look_at(cam.position + fwd * 10.0 - Vector3(0, 0.9, 0))
 		return
-	var want: Vector3
-	var look: Vector3
 	if cam_mode == 1:
 		cam.position = car.position + fwd * 0.95 + Vector3(0, 1.45, 0)
 		cam.look_at(cam.position + fwd * 10.0 - Vector3(0, 0.6, 0))
 		return
-	var back := 7.2 if cam_mode == 0 else 14.0
-	want = car.position - fwd * back + Vector3(0, 2.8 if cam_mode == 0 else 6.5, 0)
+	var back := clampf(camera_distance * (1.0 if cam_mode == 0 else 1.85), 4.0, 24.0)
+	var orbit_yaw := yaw + camera_orbit_yaw
+	var orbit_dir := Vector3(sin(orbit_yaw), 0, cos(orbit_yaw))
+	var height := (2.1 if cam_mode == 0 else 5.2) + camera_orbit_pitch * back
+	var want := car.position - orbit_dir * back + Vector3(0, height, 0)
 	want += world.push_out(want, 0.6)
-	cam.position = cam.position.lerp(want, minf(1.0, d * 6.0))
-	look = car.position + fwd * 3.0 + Vector3(0, 1.0, 0)
-	cam.look_at(look)
+	cam.position = cam.position.lerp(want, minf(1.0, d * 7.0))
+	cam.look_at(car.position + fwd * 2.0 + Vector3(0, 1.0, 0))
 
 func _process(d: float) -> void:
 	d = minf(d, 0.05)
 	if hud.doc.is_empty() and not hud.menu:
-		step(d, hud.held)
+		var controls: Dictionary = hud.held.duplicate()
+		controls["gas"] = controls.get("gas", false) or Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP)
+		controls["brake"] = controls.get("brake", false) or Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN)
+		controls["left"] = controls.get("left", false) or Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT)
+		controls["right"] = controls.get("right", false) or Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT)
+		controls["hand"] = controls.get("hand", false) or Input.is_key_pressed(KEY_SPACE)
+		step(d, controls)
 	car.flash(light_mode)
 	_camera(d)
 	world.follow_rain(cam.position)
