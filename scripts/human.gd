@@ -159,7 +159,8 @@ func animate(d: float, speed: float) -> void:
 				baton.position = h + out * 0.05
 				baton.basis = Basis.looking_at(-out, Vector3.UP if absf(out.y) < 0.95 else Vector3.FORWARD)
 		rotation.x = -PI * 0.5 if pose == "down" else 0.0
-		position.y = 0.18 if pose == "down" else 0.0
+		if pose == "down":
+			position.y = 0.2
 		return
 	_ph += d * speed * 2.5
 	var k := clampf(absf(speed) / 2.0, 0.0, 1.0) * (1.0 + maxf(0.0, absf(speed) - 3.0) * 0.15)
@@ -183,4 +184,5 @@ func animate(d: float, speed: float) -> void:
 			arms[0].rotation = Vector3(-1.45 + sin(t * 7.0) * 0.45, 0, -0.35)
 			elbows[0].rotation.x = -0.15
 	rotation.x = -PI * 0.5 if pose == "down" else 0.0
-	position.y = 0.18 if pose == "down" else 0.0
+	if pose == "down":
+			position.y = 0.2

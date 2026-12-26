@@ -700,6 +700,8 @@ func _test() -> void:
 	_action()
 	_check("repaired", health == 100.0 and not car._smoke.emitting)
 	_check("pedestrians walk", people.list.size() == 18)
+	people.step(0.05)
+	_check("pedestrians stand on the pavement", people.list.all(func(p): return p.n.pose == "down" or absf(p.n.position.y - world.ground_y(p.n.position)) < 0.01))
 	_check("career grows", career.xp > 0 and career.protocols >= 1)
 	_check("officer is a skinned character", foot.officer.avatar != null)
 	_check("officer wears the hi-vis vest", foot.officer.avatar != null and foot.officer.avatar.vest_parts > 0)
