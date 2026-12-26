@@ -98,6 +98,7 @@ func _ready() -> void:
 		if a.begins_with("--shot=") or a == "--test":
 			career.persist = false
 	add_child(career)
+	world.apply_quality(career.graphics_quality)
 	fuel = career.vehicle_fuel
 	odometer_km = career.odometer_km
 	people = People.new()
@@ -138,6 +139,20 @@ func _on_hud(id: String) -> void:
 		"radio":
 			dispatch.voice_enabled = not dispatch.voice_enabled
 			hud.say("Голосовая радиосвязь: " + ("включена" if dispatch.voice_enabled else "выключена"), 3.0)
+		"settings":
+			hud.settings_open = true
+		"settings_back":
+			hud.settings_open = false
+		"quality":
+			career.graphics_quality = (career.graphics_quality + 1) % 3
+			world.apply_quality(career.graphics_quality)
+			career.save()
+		"steering":
+			career.steering_sensitivity = 0.6 if career.steering_sensitivity > 1.2 else (1.0 if career.steering_sensitivity < 0.8 else 1.4)
+			career.save()
+		"camera_sensitivity":
+			career.camera_sensitivity = 0.7 if career.camera_sensitivity > 1.2 else (1.0 if career.camera_sensitivity < 0.8 else 1.3)
+			career.save()
 		"cam": cam_mode = (cam_mode + 1) % 4
 		"patrol", "post":
 			career.shifts += 1
@@ -455,7 +470,7 @@ func step(d: float, inp: Dictionary) -> void:
 func _player(d: float, inp: Dictionary) -> void:
 	if health <= 0.0:
 		inp = {"brake": speed > 0.3}
-	var steer_in := float(inp.get("right", false)) - float(inp.get("left", false))
+	var steer_in := clampf((float(inp.get("right", false)) - float(inp.get("left", false))) * career.steering_sensitivity, -1.0, 1.0)
 	steer = move_toward(steer, steer_in, d * (2.2 if steer_in != 0.0 else 4.0))
 	var gas: bool = inp.get("gas", false) and fuel > 0.0
 	var brake: bool = inp.get("brake", false)
@@ -552,8 +567,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 	elif event is InputEventMouseMotion and camera_drag:
 		if cam_mode == 0 or cam_mode == 2:
-			camera_orbit_yaw -= event.relative.x * 0.0045
-			camera_orbit_pitch = clampf(camera_orbit_pitch - event.relative.y * 0.0035, -0.35, 0.55)
+			camera_orbit_yaw -= event.relative.x * 0.0045 * career.camera_sensitivity
+			camera_orbit_pitch = clampf(camera_orbit_pitch - event.relative.y * 0.0035 * career.camera_sensitivity, -0.35, 0.55)
 			get_viewport().set_input_as_handled()
 	elif event is InputEventScreenTouch:
 		if event.pressed:
@@ -566,8 +581,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				_touch_camera_index = -1
 	elif event is InputEventScreenDrag and event.index == _touch_camera_index:
 		if cam_mode == 0 or cam_mode == 2:
-			camera_orbit_yaw -= event.relative.x * 0.006
-			camera_orbit_pitch = clampf(camera_orbit_pitch - event.relative.y * 0.0045, -0.35, 0.55)
+			camera_orbit_yaw -= event.relative.x * 0.006 * career.camera_sensitivity
+			camera_orbit_pitch = clampf(camera_orbit_pitch - event.relative.y * 0.0045 * career.camera_sensitivity, -0.35, 0.55)
 		get_viewport().set_input_as_handled()
 	elif event is InputEventMagnifyGesture:
 		camera_distance = clampf(camera_distance / maxf(event.factor, 0.1), 3.5, 13.0)

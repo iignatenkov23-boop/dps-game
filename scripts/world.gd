@@ -140,6 +140,14 @@ func _environment() -> void:
 		add_child(l)
 		_pool.append(l)
 
+func apply_quality(level: int) -> void:
+	var q := clampi(level, 0, 2)
+	_sun.shadow_enabled = q >= 1
+	_sun.directional_shadow_max_distance = 44.0 if q == 1 else 90.0
+	_env.glow_enabled = q >= 2
+	for light in _pool:
+		light.omni_range = 12.0 if q == 0 else 17.0
+
 func set_night(on: bool) -> void:
 	night = on
 	time_of_day = 22.0 * 3600.0 if on else 12.0 * 3600.0

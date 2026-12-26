@@ -8,6 +8,7 @@ const Protocol := preload("res://scripts/protocol.gd")
 var held := {}
 var doc := {}
 var menu := false
+var settings_open := false
 var message := ""
 var _msg_t := 0.0
 var _touch := {}
@@ -31,11 +32,19 @@ func rects() -> Dictionary:
 	if menu:
 		var bw := minf(320.0 * s, v.x - 32.0)
 		var bh := 82.0 * s
+		if settings_open:
+			var top := v.y * 0.28
+			return {"quality": Rect2(cx - bw * 0.5, top, bw, bh),
+				"steering": Rect2(cx - bw * 0.5, top + bh + 10.0 * s, bw, bh),
+				"camera_sensitivity": Rect2(cx - bw * 0.5, top + (bh + 10.0 * s) * 2.0, bw, bh),
+				"settings_back": Rect2(cx - bw * 0.5, top + (bh + 10.0 * s) * 3.0, bw, bh)}
 		if v.x < 700.0:
 			return {"patrol": Rect2(cx - bw * 0.5, v.y * 0.48 - bh, bw, bh),
-				"post": Rect2(cx - bw * 0.5, v.y * 0.48 + 12.0 * s, bw, bh)}
+				"post": Rect2(cx - bw * 0.5, v.y * 0.48 + 12.0 * s, bw, bh),
+				"settings": Rect2(cx - bw * 0.5, v.y * 0.48 + bh + 24.0 * s, bw, bh)}
 		return {"patrol": Rect2(cx - bw - 8.0 * s, v.y * 0.5 - bh * 0.5, bw, bh),
-			"post": Rect2(cx + 8.0 * s, v.y * 0.5 - bh * 0.5, bw, bh)}
+			"post": Rect2(cx + 8.0 * s, v.y * 0.5 - bh * 0.5, bw, bh),
+			"settings": Rect2(cx - bw * 0.5, v.y * 0.5 + bh * 0.5 + 18.0 * s, bw, bh)}
 	if not doc.is_empty():
 		if doc.stage == "check":
 			var bw := minf(290.0 * s, (v.x - 36.0 * s) * 0.5)
@@ -130,9 +139,13 @@ func _draw() -> void:
 	var s := _ui_scale()
 	var foot: Node = main.foot
 	var labels := {"left": "◀", "right": "▶", "brake": "ТОРМОЗ", "gas": "ГАЗ", "sgu": "СГУ", "cam": "КАМЕРА",
-		"night": "ДЕНЬ/НОЧЬ", "weather": "ПОГОДА", "hand": "РУЧНИК", "menu": "МЕНЮ", "radio": "РАЦИЯ", "patrol": "ПАТРУЛЬ", "post": "СТАЦ. ПОСТ", "action": main.action_label(), "fine": "ВЫПИСАТЬ", "detain": "ЗАДЕРЖАТЬ", "release": "ОТПУСТИТЬ",
+		"night": "ДЕНЬ/НОЧЬ", "weather": "ПОГОДА", "hand": "РУЧНИК", "menu": "МЕНЮ", "radio": "РАЦИЯ", "patrol": "ПАТРУЛЬ", "post": "СТАЦ. ПОСТ", "settings": "НАСТРОЙКИ", "settings_back": "НАЗАД", "action": main.action_label(), "fine": "ВЫПИСАТЬ", "detain": "ЗАДЕРЖАТЬ", "release": "ОТПУСТИТЬ",
 		"suspend": "ОТСТРАНИТЬ", "protocol": "ПРОТОКОЛ", "exit": "СЕСТЬ" if foot.on_foot else "ВЫЙТИ",
 		"weapon": "КОБУРА" if foot.drawn else "ОРУЖИЕ", "fire": "ОГОНЬ %d" % foot.ammo, "shout": "КРИК", "baton": "ЖЕЗЛ"}
+	var quality_names := ["НИЗКАЯ", "СРЕДНЯЯ", "ВЫСОКАЯ"]
+	labels["quality"] = "ГРАФИКА: " + quality_names[main.career.graphics_quality]
+	labels["steering"] = "РУЛЬ: %.1fx" % main.career.steering_sensitivity
+	labels["camera_sensitivity"] = "КАМЕРА: %.1fx" % main.career.camera_sensitivity
 	if foot.on_foot:
 		labels.merge({"gas": "ВПЕРЁД", "brake": "НАЗАД", "hand": "БЕГ"}, true)
 	for k in Protocol.ARTICLES:
@@ -140,12 +153,15 @@ func _draw() -> void:
 	if menu:
 		draw_rect(Rect2(Vector2.ZERO, v), Color(0.02, 0.03, 0.07, 0.78))
 		_text(Vector2(v.x * 0.5, v.y * 0.5 - 105.0 * s), "СИМУЛЯТОР ДПС", 64, Color.WHITE, true)
-		_text(Vector2(v.x * 0.5, v.y * 0.5 - 55.0 * s), "Выберите смену", 30, Color(0.7, 0.8, 1.0), true)
-		_text(Vector2(v.x * 0.5, v.y * 0.5 - 15.0 * s), "%s · опыт %d · смен %d" % [main.career.rank(), main.career.xp, main.career.shifts], 17, Color(0.75, 0.85, 0.95), true)
-		_text(Vector2(v.x * 0.5, v.y * 0.5 + 18.0 * s), "Протоколы: %d · задержания: %d · ДТП: %d" % [main.career.protocols, main.career.arrests, main.career.incidents], 16, Color(0.65, 0.76, 0.86), true)
-		_text(Vector2(v.x * 0.5, v.y * 0.5 + 105.0 * s), "Свободный патруль по городу", 22, Color.WHITE, true)
-		_text(Vector2(v.x * 0.5, v.y * 0.5 + 136.0 * s), "Пост ДПС: контроль потока и остановка нарушителей", 19, Color.WHITE, true)
-		_text(Vector2(v.x * 0.5, v.y - 10.0 * s), "Модель авто: E. Chadwick, CC BY 4.0 · Персонажи: Microsoft Rocketbox, MIT", 13, Color(1, 1, 1, 0.6), true)
+		if settings_open:
+			_text(Vector2(v.x * 0.5, v.y * 0.5 - 55.0 * s), "НАСТРОЙКИ", 30, Color(0.7, 0.8, 1.0), true)
+		else:
+			_text(Vector2(v.x * 0.5, v.y * 0.5 - 55.0 * s), "Выберите смену", 30, Color(0.7, 0.8, 1.0), true)
+			_text(Vector2(v.x * 0.5, v.y * 0.5 - 15.0 * s), "%s · опыт %d · смен %d" % [main.career.rank(), main.career.xp, main.career.shifts], 17, Color(0.75, 0.85, 0.95), true)
+			_text(Vector2(v.x * 0.5, v.y * 0.5 + 18.0 * s), "Протоколы: %d · задержания: %d · ДТП: %d" % [main.career.protocols, main.career.arrests, main.career.incidents], 16, Color(0.65, 0.76, 0.86), true)
+			_text(Vector2(v.x * 0.5, v.y * 0.5 + 105.0 * s), "Свободный патруль по городу", 22, Color.WHITE, true)
+			_text(Vector2(v.x * 0.5, v.y * 0.5 + 136.0 * s), "Пост ДПС: контроль потока и остановка нарушителей", 19, Color.WHITE, true)
+			_text(Vector2(v.x * 0.5, v.y - 10.0 * s), "Модель авто: E. Chadwick, CC BY 4.0 · Персонажи: Microsoft Rocketbox, MIT", 13, Color(1, 1, 1, 0.6), true)
 	if not doc.is_empty():
 		var panel_w := v.x - 24.0 * s
 		var panel_h := v.y - 100.0 * s

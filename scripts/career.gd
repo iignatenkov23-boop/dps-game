@@ -12,6 +12,9 @@ var shifts := 0
 var incidents := 0
 var vehicle_fuel := 100.0
 var odometer_km := 0.0
+var graphics_quality := 1
+var steering_sensitivity := 1.0
+var camera_sensitivity := 1.0
 var persist := true
 
 func _ready() -> void:
@@ -24,6 +27,9 @@ func _ready() -> void:
 		incidents = int(c.get_value("career", "incidents", 0))
 		vehicle_fuel = float(c.get_value("vehicle", "fuel", 100.0))
 		odometer_km = float(c.get_value("vehicle", "odometer_km", 0.0))
+		graphics_quality = int(c.get_value("settings", "graphics_quality", 1))
+		steering_sensitivity = float(c.get_value("settings", "steering_sensitivity", 1.0))
+		camera_sensitivity = float(c.get_value("settings", "camera_sensitivity", 1.0))
 
 func save() -> void:
 	if not persist:
@@ -36,6 +42,9 @@ func save() -> void:
 	c.set_value("career", "incidents", incidents)
 	c.set_value("vehicle", "fuel", vehicle_fuel)
 	c.set_value("vehicle", "odometer_km", odometer_km)
+	c.set_value("settings", "graphics_quality", graphics_quality)
+	c.set_value("settings", "steering_sensitivity", steering_sensitivity)
+	c.set_value("settings", "camera_sensitivity", camera_sensitivity)
 	c.save(PATH)
 
 func rank_index() -> int:
