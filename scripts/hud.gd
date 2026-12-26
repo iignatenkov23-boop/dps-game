@@ -181,6 +181,18 @@ func _draw() -> void:
 	_text(Vector2(16.0 * s, 122.0 * s), "Очки: %d   Остановок: %d" % [main.score, main.stops], 18)
 	if main.radar_text != "":
 		_text(Vector2(16.0 * s, 150.0 * s), main.radar_text, 17, Color(0.5, 1.0, 0.6))
+	var radio_lines: Array[String] = main.dispatch.recent_lines(3) if main.dispatch != null else []
+	if not radio_lines.is_empty():
+		var rw := minf(410.0 * s, v.x * 0.46)
+		var rx := v.x - rw - 16.0 * s
+		var ry := 190.0 * s
+		draw_rect(Rect2(rx, ry, rw, (radio_lines.size() + 1) * 25.0 * s + 12.0 * s), Color(0.025, 0.045, 0.055, 0.82))
+		_text(Vector2(rx + 9.0 * s, ry + 21.0 * s), "РАДИО · ДЕЖУРНАЯ ЧАСТЬ", 15, Color(0.45, 0.9, 0.7))
+		for i in radio_lines.size():
+			var line := radio_lines[i]
+			if line.length() > 54:
+				line = line.substr(0, 51) + "..."
+			_text(Vector2(rx + 9.0 * s, ry + (44.0 + i * 25.0) * s), line, 13, Color(0.9, 0.93, 0.9))
 	if main.duty.dest != null:
 		var m: float = main.car.position.distance_to(main.duty.dest)
 		var to: Vector3 = main.duty.dest - main.car.position
