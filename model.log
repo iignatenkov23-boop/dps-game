@@ -1,0 +1,357 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+car pos=(0.0, 0.0, 0.0) rot=(0.0, 0.0, 0.0)
+  BodyUnderside pos=(0.0, 0.0, 0.0) rot=(-90.0, 0.0, 0.0) aabb=[P: (-1.093989, -2.389533, 0.088528), S: (2.187978, 4.283461, 0.744295)] mats=["Mechanical"]
+    BodyWindshield pos=(0.0, 0.0, 0.0) rot=(0.0, 0.0, 0.0) aabb=[P: (-0.878855, -1.679557, 0.814866), S: (1.748491, 1.610495, 0.311313)] mats=["Glass"]
+    BodyWindshieldGasket pos=(0.0, 0.0, 0.0) rot=(0.0, 0.0, 0.0) aabb=[P: (-0.878624, -1.715276, 0.759351), S: (1.757249, 1.643694, 0.361657)] mats=["material_2"]
+    BodyWindshieldWipers pos=(0.68154, -1.427221, 0.849451) rot=(0.0, 0.0, 0.0) aabb=[P: (-1.258683, -0.055265, 0.00169), S: (1.27723, 0.123924, 0.076903)] mats=["material_2"]
+    BodyWindshieldWipersBase pos=(0.0, 0.0, 0.0) rot=(0.0, 0.0, 0.0) aabb=[P: (0.61115, -1.505454, 0.84092), S: (0.267824, 0.46377, 0.063624)] mats=["material_2"]
+    Engine pos=(0.0, -2.075694, 0.14) rot=(0.0, 0.0, 0.0) aabb=[P: (-0.602276, -0.249758, 0.0), S: (1.204552, 0.722203, 0.608132)] mats=["Mechanical"]
+    InteriorCage pos=(0.0, 0.0, 0.0) rot=(0.0, 0.0, 0.0) aabb=[P: (-0.952019, -1.071609, 0.808253), S: (1.904037, 1.950479, 0.305667)] mats=["material_2"]
+    InteriorDashMid pos=(0.0, 0.0, 0.0) rot=(0.0, 0.0, 0.0) aabb=[P: (-0.725242, -1.807815, 0.133301), S: (1.450483, 0.527255, 0.719958)] mats=["Interior 1"]
+    InteriorDashSides pos=(0.0, 0.0, 0.0) rot=(0.0, 0.0, 0.0) aabb=[P: (-1.0249, -1.74309, 0.123733), S: (2.049799, 0.834477, 0.73831)] mats=["Interior 3 Carmine"]
+    InteriorFloor pos=(0.0, 0.0, 0.0) rot=(0.0, 0.0, 0.0) aabb=[P: (-1.093992, -2.389424, 0.092607), S: (2.187984, 4.283352, 0.745075)] mats=["material_2"]
+    InteriorFloormats pos=(0.0, 0.0, 0.0) rot=(0.0, 0.0, 0.0) aabb=[P: (-0.782461, -1.537465, 0.096796), S: (1.564922, 2.555507, 0.031281)] mats=["Floormat"]
+    InteriorMid pos=(0.0, 0.0, 0.0) rot=(0.0, 0.0, 0.0) aabb=[P: (-1.10482, -1.393236, 0.119224), S: (2.209639, 2.293937, 0.779871)] mats=["Panel Sides", "Panel Sides"]
+    InteriorPedalAccel pos=(-0.074893, -1.458834, 0.129208) rot=(0.0, 0.0, 0.0) aabb=[P: (-0.030278, -0.116198, -0.00063), S: (0.060556, 0.116565, 0.177335)] mats=["Floormat"]
+    InteriorPedalAccelArm pos=(-0.076259, -1.458834, 0.129208) rot=(0.0, 0.0, 0.0) aabb=[P: (-0.016785, -0.18596, 0.087484), S: (0.036771, 0.118429, 0.222759)] mats=["Hardware"]
+    InteriorPedalBrake pos=(0.076221, -1.52258, 0.209799) rot=(0.0, 0.0, 0.0) aabb=[P: (-0.07947, -0.036421, -0.018975), S: (0.15894, 0.085151, 0.077954)] mats=["Floormat"]
+    InteriorPedalBrakeArm pos=(0.076259, -1.427203, 0.128699) rot=(0.0, 0.0, 0.0) aabb=[P: (-0.020996, -0.218432, 0.083202), S: (0.045195, 0.140487, 0.227521)] mats=["Hardware"]
+    InteriorPillar pos=(0.0, 0.0, 0.0) rot=(0.0, 0.0, 0.0) aabb=[P: (-0.666616, -0.390457, 0.129514), S: (1.333231, 2.192708, 1.00312)] mats=["material_2"]
+    InteriorSeatsColor1 pos=(0.508642, -0.133467, -0.159757) rot=(0.0, 0.0, 0.0) aabb=[P: (-1.299322, -0.948234, 0.26689), S: (1.58136, 2.426892, 0.961607)] mats=["Interior 3 Carmine"]
+    InteriorSeatsColor2 pos=(0.0, -0.804644, -0.192855) rot=(0.0, 0.0, 0.0) aabb=[P: (-0.754212, -0.312043, 0.300441), S: (1.508424, 2.430468, 0.838092)] mats=["Interior 2"]
+    InteriorSeatsFrame1 pos=(-0.0, 0.606426, -0.180443) rot=(0.0, 0.0, 0.0) aabb=[P: (-0.786504, -1.723114, 0.274405), S: (1.573008, 2.4898, 0.958272)] mats=["material_2"]
+    InteriorSeatsFrame2 pos=(0.0, -0.804644, -0.192855) rot=(0.0, 0.0, 0.0) aabb=[P: (-0.77944, -0.297291, 0.288529), S: (1.558879, 2.457879, 0.962791)] mats=["material_2"]
+    InteriorSteeringBase pos=(0.0, -0.929137, 0.641559) rot=(0.0, 0.0, 0.0) aabb=[P: (-0.125607, -0.733173, -0.277069), S: (0.251213, 0.515654, 0.234662)] mats=["material_2"]
+    InteriorSteeringCylinder pos=(0.000922, -1.162541, 0.551265) rot=(20.90396, -16.08449, -5.873993) aabb=[P: (-0.073455, -0.001466, -0.054954), S: (0.14691, 0.22446, 0.117511)] mats=["material_2"]
+      InteriorSteeringEmblem pos=(0.0, 0.250249, -0.002187) rot=(-21.67796, 0.000001, 0.0) aabb=[P: (-0.018398, -0.036043, -0.024816), S: (0.036797, 0.013404, 0.034618)] mats=["Hardware"]
+      InteriorSteeringWheel04 pos=(0.0, 0.197338, -0.000637) rot=(-21.67796, 0.000001, 0.0) aabb=[P: (-0.153624, -0.015868, -0.026051), S: (0.307248, 0.076555, 0.069223)] mats=["material_2"]
+      InteriorSteeringWheel01 pos=(0.0, 0.250249, -0.002187) rot=(-21.67796, 0.000001, 0.0) aabb=[P: (-0.154278, -0.061146, -0.11045), S: (0.308556, 0.11174, 0.246536)] mats=["Interior 3 Carmine"]
+      InteriorSteeringWheel02 pos=(0.0, 0.250249, -0.002187) rot=(-21.67796, 0.000001, 0.0) aabb=[P: (-0.171655, -0.060681, -0.109787), S: (0.343309, 0.110906, 0.245389)] mats=["Interior 1"]
+      InteriorSteeringWheel03 pos=(0.0, 0.250249, -0.002187) rot=(-21.67796, 0.000001, 0.0) aabb=[P: (-0.007443, -0.058875, 0.109505), S: (0.014885, 0.028916, 0.024668)] mats=["Interior 1"]
+    InteriorSteeringDash pos=(-0.005831, -1.022185, 0.613082) rot=(0.0, 0.0, 0.0) aabb=[P: (-0.206687, -0.547463, 0.060583), S: (0.413373, 0.364866, 0.13931)] mats=["Dashboard"]
+    InteriorSteeringDashColumn pos=(-0.005831, -1.022185, 0.613082) rot=(0.0, 0.0, 0.0) aabb=[P: (-0.042241, -0.526402, -0.156907), S: (0.084481, 0.297745, 0.224581)] mats=["material_2"]
+    InteriorSteeringHandleL pos=(0.072217, -1.199597, 0.529524) rot=(0.0, 0.0, 0.0) aabb=[P: (-0.010144, -0.010163, -0.005271), S: (0.114837, 0.175908, 0.152161)] mats=["Hardware"]
+    InteriorSteeringHandleR pos=(-0.070254, -1.199597, 0.529524) rot=(0.0, 0.0, 0.0) aabb=[P: (-0.104693, -0.010163, -0.005272), S: (0.114837, 0.175908, 0.152161)] mats=["Hardware"]
+    License Plate pos=(0.0, 1.885405, 0.255378) rot=(0.0, 0.0, 0.0) aabb=[P: (-0.179361, -0.001336, 0.008246), S: (0.358723, 0.03259, 0.102676)] mats=["License"]
+    BodyRoofPanel pos=(0.0, 0.0, 0.0) rot=(0.0, 0.0, 0.0) aabb=[P: (-0.667211, -0.290449, 1.11621), S: (1.334421, 0.74411, 0.032445)] mats=["Paint 2 Carmine"]
+    BodyRearPanelsColor1 pos=(0.0, 1.928527, 0.423014) rot=(0.0, 0.0, 0.0) aabb=[P: (-1.118015, -1.468608, -0.075761), S: (2.23603, 1.480312, 0.789446)] mats=["Paint 1 Carmine"]
+      InteriorRearHatch pos=(0.0, -1.927039, -0.429743) rot=(-0.000027, 0.0, 0.0) aabb=[P: (-0.899036, 0.427667, 0.931165), S: (1.798071, 1.194856, 0.212897)] mats=["material_2"]
+      InteriorRearPanels pos=(0.0, -1.927039, -0.429743) rot=(-0.000027, 0.0, 0.0) aabb=[P: (-1.11404, 0.476711, 0.198868), S: (2.22808, 1.388451, 0.914823)] mats=["Mechanical", "Interior 1"]
+      BodyWindowsRearSides pos=(0.0, -1.927039, -0.429743) rot=(-0.000027, 0.0, 0.0) aabb=[P: (-0.922857, 0.474516, 0.964239), S: (1.845714, 0.670886, 0.152284)] mats=["Glass"]
+      BodyTurnsignalsRear pos=(0.0, -1.92704, -0.429743) rot=(-0.000027, 0.0, 0.0) aabb=[P: (-0.832597, 1.287053, 0.979942), S: (1.665194, 0.133176, 0.019602)] mats=["Signallight"]
+      BodyTaillightsPanels pos=(0.0, -1.92704, -0.429743) rot=(-0.000027, 0.0, 0.0) aabb=[P: (-0.89461, 1.192744, 0.929723), S: (1.78922, 0.476899, 0.078695)] mats=["material_2"]
+      BodyTaillights pos=(0.0, -1.92704, -0.429743) rot=(-0.000027, 0.0, 0.0) aabb=[P: (-0.639228, 1.528113, 0.950673), S: (1.278455, 0.090473, 0.039518)] mats=["Brakelight"]
+      BodyRearwindow pos=(0.0, -1.927039, -0.429743) rot=(-0.000027, 0.0, 0.0) aabb=[P: (-0.69834, 0.43021, 0.990311), S: (1.396679, 1.197013, 0.159637)] mats=["Glass"]
+    BodyPillars pos=(0.0, 0.0, 0.0) rot=(0.0, 0.0, 0.0) aabb=[P: (-1.107499, -1.400797, 0.108836), S: (2.214997, 1.872436, 1.0339)] mats=["Paint 1 Carmine"]
+    BodyPanelsColor2 pos=(0.0, 0.0, 0.0) rot=(0.0, 0.0, 0.0) aabb=[P: (-1.110882, -2.398552, 0.107848), S: (2.221765, 4.3365, 0.413891)] mats=["Paint 2 Carmine"]
+    BodyHood pos=(-0.0, -2.379389, 0.176015) rot=(0.0, 0.0, 0.0) aabb=[P: (-1.106044, -0.037766, -0.047491), S: (2.212089, 1.249015, 0.748924)] mats=["Paint 1 Carmine"]
+      BodyHoodInterior01 pos=(0.0, 2.378434, -0.188471) rot=(0.0, 0.0, 0.0) aabb=[P: (-1.100501, -2.392683, 0.142), S: (2.201003, 1.214369, 0.744356)] mats=["material_2"]
+      BodyHoodInterior02 pos=(0.0, 2.378434, -0.188471) rot=(0.0, 0.0, 0.0) aabb=[P: (-0.515087, -2.038903, 0.739373), S: (1.030174, 0.461281, 0.096739)] mats=["material_2"]
+      BodyHoodTopgrill pos=(0.0, 2.378434, -0.188471) rot=(0.0, 0.0, 0.0) aabb=[P: (-0.511049, -2.033988, 0.747384), S: (1.022099, 0.451279, 0.094592)] mats=["Paint 2 Carmine"]
+      BodyHoodUnder pos=(0.0, 2.378434, -0.188471) rot=(0.0, 0.0, 0.0) aabb=[P: (-0.608776, -2.388601, 0.153783), S: (1.217551, 0.073768, 0.123003)] mats=["material_2"]
+      BodyHeadlights pos=(0.0, 2.378434, -0.188471) rot=(0.0, 0.0, 0.0) aabb=[P: (-0.804875, -2.266132, 0.633703), S: (1.60975, 0.171354, 0.070174)] mats=["Headlight"]
+    BodyDoorRColor1 pos=(-1.0872, -0.997543, 0.642966) rot=(0.0, 0.0, 0.0) aabb=[P: (-0.022807, 0.003392, -0.487688), S: (0.188678, 1.669026, 0.804712)] mats=["Paint 1 Carmine"]
+      BodyDoorRColor2 pos=(1.090675, 0.993742, -0.642966) rot=(0.0, 0.0, 0.000005) aabb=[P: (-1.112515, -0.874095, 0.15555), S: (0.080017, 1.553226, 0.351609)] mats=["Paint 2 Carmine"]
+      BodyDoorRHandle01 pos=(1.090675, 0.993742, -0.642966) rot=(0.0, 0.0, 0.000005) aabb=[P: (-0.923807, 0.426082, 0.935994), S: (0.183606, 0.107053, 0.171892)] mats=["material_2"]
+      BodyDoorRHandle02 pos=(1.090675, 0.993742, -0.642966) rot=(0.0, 0.0, 0.000005) aabb=[P: (-0.919997, 0.488465, 0.961445), S: (0.069178, 0.044607, 0.063215)] mats=["Paint 2 Carmine"]
+      BodyDoorRMirror pos=(1.090675, 0.993742, -0.642966) rot=(0.0, 0.0, 0.000005) aabb=[P: (-1.16175, -0.497412, 0.919975), S: (0.226837, 0.233729, 0.082085)] mats=["Mirror"]
+      BodyDoorRMirrorColor1 pos=(1.090675, 0.993742, -0.642966) rot=(0.0, 0.0, 0.000005) aabb=[P: (-1.172431, -0.593294, 0.962728), S: (0.23583, 0.337492, 0.051512)] mats=["Paint 1 Carmine"]
+      BodyDoorRMirrorColor2 pos=(1.090675, 0.993742, -0.642966) rot=(0.0, 0.0, 0.000005) aabb=[P: (-1.169824, -0.590938, 0.873357), S: (0.240749, 0.336171, 0.137291)] mats=["Paint 2 Carmine"]
+      BodyDoorRWindow pos=(1.090675, 0.993742, -0.642966) rot=(0.0, 0.0, 0.000005) aabb=[P: (-0.938288, -0.784755, 0.9027), S: (0.200306, 1.288376, 0.212015)] mats=["Glass"]
+      BodyDoorRWindowGasket pos=(1.090675, 0.993742, -0.642966) rot=(0.0, 0.0, 0.000005) aabb=[P: (-0.939273, -0.790474, 0.90251), S: (0.02154, 1.336291, 0.062545)] mats=["material_2"]
+      InteriorDoorR01 pos=(1.090675, 0.993742, -0.642966) rot=(0.0, 0.0, 0.000005) aabb=[P: (-1.105574, -0.984806, 0.15801), S: (0.287382, 1.656477, 0.800436)] mats=["Mechanical", "Interior 1"]
+      InteriorDoorR02 pos=(1.090675, 0.993742, -0.642966) rot=(0.0, 0.0, 0.000005) aabb=[P: (-0.884018, -0.738111, 0.389257), S: (0.090654, 1.014094, 0.49349)] mats=["Interior 1"]
+      InteriorDoorR03 pos=(1.090675, 0.993742, -0.642966) rot=(0.0, 0.0, 0.000005) aabb=[P: (-0.879071, -0.735078, 0.62325), S: (0.057478, 1.008398, 0.203135)] mats=["Interior 3 Carmine"]
+      InteriorDoorR04 pos=(1.090675, 0.993742, -0.642966) rot=(0.0, 0.0, 0.000005) aabb=[P: (-0.871866, -0.217761, 0.482971), S: (0.066461, 0.425441, 0.177452)] mats=["Interior 3 Carmine"]
+      InteriorDoorR05 pos=(1.090675, 0.993742, -0.642966) rot=(0.0, 0.0, 0.000005) aabb=[P: (-0.855757, -0.52933, 0.628991), S: (0.061887, 0.225944, 0.177977)] mats=["Interior 3 Carmine"]
+      InteriorDoorR06 pos=(1.090675, 0.993742, -0.642966) rot=(0.0, 0.0, 0.000005) aabb=[P: (-0.856815, -0.293353, 0.637526), S: (0.035459, 0.056237, 0.007192)] mats=["Hardware"]
+    BodyDoorLColor1 pos=(1.088682, -0.997571, 0.643019) rot=(0.0, 0.0, 0.0) aabb=[P: (-0.167353, 0.003415, -0.48742), S: (0.188677, 1.668968, 0.804391)] mats=["Paint 1 Carmine"]
+      InteriorDoorL04 pos=(-1.092158, 0.993765, -0.643019) rot=(0.0, 0.0, -0.000027) aabb=[P: (0.805405, -0.217761, 0.482971), S: (0.066461, 0.425441, 0.177452)] mats=["Interior 3 Carmine"]
+      InteriorDoorL01 pos=(-1.092158, 0.993765, -0.643019) rot=(0.0, 0.0, -0.000027) aabb=[P: (0.8158, -0.986218, 0.15801), S: (0.287382, 1.656477, 0.800436)] mats=["Mechanical", "Interior 1"]
+      InteriorDoorL02 pos=(-1.092158, 0.993765, -0.643019) rot=(0.0, 0.0, -0.000027) aabb=[P: (0.793364, -0.738111, 0.389257), S: (0.090654, 1.014093, 0.49349)] mats=["Interior 1"]
+      InteriorDoorL03 pos=(-1.092158, 0.993765, -0.643019) rot=(0.0, 0.0, -0.000027) aabb=[P: (0.821594, -0.735078, 0.62325), S: (0.057478, 1.008397, 0.203135)] mats=["Interior 3 Carmine"]
+      InteriorDoorL05 pos=(-1.092158, 0.993765, -0.643019) rot=(0.0, 0.0, -0.000027) aabb=[P: (0.793871, -0.529329, 0.628991), S: (0.061887, 0.225943, 0.177977)] mats=["Interior 3 Carmine"]
+      InteriorDoorL06 pos=(-1.092158, 0.993765, -0.643019) rot=(0.0, 0.0, -0.000027) aabb=[P: (0.821356, -0.293353, 0.637526), S: (0.035459, 0.056237, 0.007192)] mats=["Hardware"]
+      BodyDoorLColor2 pos=(-1.092158, 0.993765, -0.643019) rot=(0.0, 0.0, -0.000027) aabb=[P: (1.032499, -0.874095, 0.15555), S: (0.080017, 1.553225, 0.351609)] mats=["Paint 2 Carmine"]
+      BodyDoorLHandle01 pos=(-1.092158, 0.993765, -0.643019) rot=(0.0, 0.0, -0.000027) aabb=[P: (0.744826, 0.431875, 0.955873), S: (0.175355, 0.112783, 0.155411)] mats=["material_2"]
+      BodyDoorLHandle02 pos=(-1.092158, 0.993765, -0.643019) rot=(0.0, 0.0, -0.000027) aabb=[P: (0.850818, 0.488465, 0.961445), S: (0.069178, 0.044607, 0.063215)] mats=["Paint 2 Carmine"]
+      BodyDoorLMirror pos=(-1.092158, 0.993765, -0.643019) rot=(0.0, 0.0, -0.000027) aabb=[P: (0.934914, -0.497412, 0.919975), S: (0.226837, 0.233729, 0.082085)] mats=["Mirror"]
+      BodyDoorLMirrorColor1 pos=(-1.092158, 0.993765, -0.643019) rot=(0.0, 0.0, -0.000027) aabb=[P: (0.936536, -0.593294, 0.962728), S: (0.235895, 0.337492, 0.051512)] mats=["Paint 1 Carmine"]
+      BodyDoorLWindowGasket pos=(-1.092158, 0.993765, -0.643019) rot=(0.0, 0.0, -0.000027) aabb=[P: (0.917734, -0.790474, 0.90251), S: (0.021539, 1.336291, 0.062545)] mats=["material_2"]
+      BodyDoorLWindow pos=(-1.092158, 0.993765, -0.643019) rot=(0.0, 0.0, -0.000027) aabb=[P: (0.737982, -0.784755, 0.9027), S: (0.200306, 1.288378, 0.212016)] mats=["Glass"]
+      BodyDoorLMirrorColor2 pos=(-1.092158, 0.993765, -0.643019) rot=(0.0, 0.0, -0.000027) aabb=[P: (0.929076, -0.590938, 0.873357), S: (0.240748, 0.336171, 0.137291)] mats=["Paint 2 Carmine"]
+    WheelFrontL pos=(0.975493, -1.485681, 0.383759) rot=(48.59038, -139.1066, -130.8934)
+      WheelFrontLRim pos=(-0.001215, 0.0, -0.000037) rot=(0.0, 0.0, 0.0) aabb=[P: (-0.134384, -0.303297, -0.303297), S: (0.278523, 0.606593, 0.606593)] mats=["Rim2", "Rim1"]
+      WheelFrontLBrakePad pos=(-0.001215, 0.0, -0.000037) rot=(0.0, 0.0, 0.0) aabb=[P: (-0.0835, -0.089661, -0.231377), S: (0.07985, 0.26079, 0.155453)] mats=["Brake"]
+      WheelFrontLBrakeDisc pos=(-0.001215, 0.0, -0.000037) rot=(0.0, 0.0, 0.0) aabb=[P: (-0.061515, -0.200671, -0.200671), S: (0.027539, 0.401342, 0.401342)] mats=["Disc"]
+      Mesh pos=(0.0, 0.0, 0.0) rot=(0.0, 0.0, 0.0) aabb=[P: (-0.139939, -0.384, -0.384), S: (0.279878, 0.768, 0.768)] mats=["Tireside", "Tiretread"]
+    WheelFrontR pos=(-0.976675, -1.483968, 0.383759) rot=(37.76125, -26.56505, -39.23152)
+      WheelFrontRRim pos=(-0.000291, -0.001423, 0.0) rot=(0.000002, 0.0, 0.0) aabb=[P: (-0.144139, -0.303297, -0.303297), S: (0.278523, 0.606593, 0.606593)] mats=["Rim2", "Rim1"]
+      WheelFrontRBrakePad pos=(-0.000291, -0.001422, 0.0) rot=(0.000002, 0.0, 0.0) aabb=[P: (0.00365, 0.075924, -0.089661), S: (0.07985, 0.155453, 0.26079)] mats=["Brake"]
+      WheelFrontRBrakeDisc pos=(-0.000291, -0.001422, 0.0) rot=(0.000002, 0.0, 0.0) aabb=[P: (0.033977, -0.200671, -0.200671), S: (0.025, 0.401342, 0.401342)] mats=["Disc"]
+      Mesh2 pos=(0.0, 0.0, 0.0) rot=(0.0, 0.0, 0.0) aabb=[P: (-0.139939, -0.384, -0.384), S: (0.279878, 0.768, 0.768)] mats=["Tireside", "Tiretread"]
+    WheelRearL pos=(0.982514, 1.314062, 0.383759) rot=(-110.0, 0.0, 0.0)
+      WheelRearLBrakeDisc pos=(-0.0, -0.000056, 0.0) rot=(0.0, 0.0, 0.0) aabb=[P: (0.033977, -0.200671, -0.200671), S: (0.025, 0.401342, 0.401342)] mats=["Disc"]
+      WheelRearLBrakePad pos=(-0.0, -0.000056, 0.0) rot=(0.0, 0.0, 0.0) aabb=[P: (-0.0835, 0.075924, -0.089661), S: (0.07985, 0.155453, 0.26079)] mats=["Brake"]
+      WheelRearLRim pos=(-0.0, -0.000056, 0.0) rot=(0.0, 0.0, 0.0) aabb=[P: (-0.134385, -0.303297, -0.303297), S: (0.278523, 0.606593, 0.606593)] mats=["Rim2", "Rim1"]
+      Mesh3 pos=(0.0, 0.0, 0.0) rot=(0.0, 0.0, 0.0) aabb=[P: (-0.139939, -0.384, -0.384), S: (0.279878, 0.768, 0.768)] mats=["Tireside", "Tiretread"]
+    WheelRearR pos=(-0.981705, 1.314062, 0.383759) rot=(-55.0, 0.0, 0.0)
+      WheelRearRBrakeDisc pos=(-0.000809, -0.000053, 0.0) rot=(0.0, 0.0, 0.0) aabb=[P: (0.033977, -0.200671, -0.200671), S: (0.025, 0.401342, 0.401342)] mats=["Disc"]
+      WheelRearRBrakePad pos=(-0.000809, -0.000053, 0.0) rot=(0.0, 0.0, 0.0) aabb=[P: (0.00365, 0.075924, -0.089661), S: (0.07985, 0.155453, 0.26079)] mats=["Brake"]
+      WheelRearRRim pos=(-0.000809, -0.000052, 0.0) rot=(0.0, 0.0, 0.0) aabb=[P: (-0.144139, -0.303297, -0.303297), S: (0.278523, 0.606593, 0.606593)] mats=["Rim2", "Rim1"]
+      Mesh4 pos=(0.0, 0.0, 0.0) rot=(0.0, 0.0, 0.0) aabb=[P: (-0.139939, -0.384, -0.384), S: (0.279878, 0.768, 0.768)] mats=["Tireside", "Tiretread"]
+    Axles pos=(-0.000161, -0.09067, 0.383868) rot=(0.0, 0.0, 0.0) aabb=[P: (-1.053181, -1.500619, -0.095004), S: (2.106361, 3.000666, 0.190003)] mats=["Mechanical"]
+Police_Male_03 pos=(0.0, 0.0, 0.0) rot=(0.0, 0.0, 0.0)
+  Skeleton3D pos=(0.0, 0.0, 0.0) rot=(0.0, 0.0, 0.0)
+    Bip01 Footsteps pos=(0.0, 0.0, 0.0) rot=(0.0, 0.0, 0.0)
+      Bip01 Footsteps pos=(0.0, 0.0, -0.895185) rot=(0.0, 0.0, 89.99992)
+    m172_hipoly_81_bones pos=(0.0, 0.0, 0.0) rot=(0.0, 0.0, 0.0) aabb=[P: (-0.674114, -0.200542, -0.002278), S: (1.348228, 0.366005, 1.856443)] mats=["m172_body", "m172_head", "m172_equpiment", "m172_pistol"]
+  AnimationPlayer
+bone 0 Bip01 (0.0, 0.895185, 0.0)
+bone 1 Bip01 Pelvis (0.0, 0.895185, 0.0)
+bone 2 Bip01 Spine (-0.0, 1.015444, -0.001628)
+bone 3 Bip01 Spine1 (-0.0, 1.168456, -0.008566)
+bone 4 Bip01 Spine2 (-0.000001, 1.321227, -0.019688)
+bone 5 Bip01 Neck (-0.000001, 1.520841, -0.012179)
+bone 6 Bip01 Head (-0.000001, 1.587057, 0.008143)
+bone 7 Bip01 REye (-0.031886, 1.686033, 0.094012)
+bone 8 Bip01 LEye (0.031884, 1.686033, 0.094012)
+bone 9 Bip01 MJaw (-0.000001, 1.617699, 0.025374)
+bone 10 Bip01 MBottomLip (-0.000001, 1.606616, 0.132897)
+bone 11 Bip01 MTongue (0.001218, 1.609736, 0.099122)
+bone 12 Bip01 LMouthBottom (0.01395, 1.608245, 0.131025)
+bone 13 Bip01 RMouthBottom (-0.013948, 1.608241, 0.131025)
+bone 14 Bip01 RMasseter (-0.057195, 1.620661, 0.091391)
+bone 15 Bip01 LMasseter (0.057193, 1.620661, 0.091391)
+bone 16 Bip01 MUpperLip (-0.000001, 1.619402, 0.13278)
+bone 17 Bip01 RCaninus (-0.029448, 1.632473, 0.124477)
+bone 18 Bip01 LCaninus (0.029446, 1.632473, 0.124477)
+bone 19 Bip01 REyeBlinkBottom (-0.034112, 1.676381, 0.110328)
+bone 20 Bip01 LEyeBlinkBottom (0.03411, 1.676381, 0.110328)
+bone 21 Bip01 RUpperlip (-0.014257, 1.619063, 0.131239)
+bone 22 Bip01 LUpperlip (0.014255, 1.619063, 0.131239)
+bone 23 Bip01 RMouthCorner (-0.027702, 1.611215, 0.120226)
+bone 24 Bip01 LMouthCorner (0.0277, 1.611215, 0.120226)
+bone 25 Bip01 RCheek (-0.041375, 1.656242, 0.116385)
+bone 26 Bip01 LCheek (0.041373, 1.656242, 0.116385)
+bone 27 Bip01 REyeBlinkTop (-0.033359, 1.691612, 0.109512)
+bone 28 Bip01 LEyeBlinkTop (0.033357, 1.691612, 0.109512)
+bone 29 Bip01 RInnerEyebrow (-0.026414, 1.701306, 0.121369)
+bone 30 Bip01 LInnerEyebrow (0.026412, 1.701306, 0.121369)
+bone 31 Bip01 MMiddleEyebrow (-0.000001, 1.697523, 0.126332)
+bone 32 Bip01 ROuterEyebrow (-0.049268, 1.698493, 0.109081)
+bone 33 Bip01 LOuterEyebrow (0.049266, 1.698493, 0.109081)
+bone 34 Bip01 MNose (-0.000001, 1.654703, 0.14184)
+bone 35 Bip01 L Clavicle (0.072821, 1.459427, -0.023612)
+bone 36 Bip01 L UpperArm (0.21037, 1.428113, -0.025388)
+bone 37 Bip01 L Forearm (0.416149, 1.229872, -0.019213)
+bone 38 Bip01 L Hand (0.587645, 1.045572, 0.080887)
+bone 39 Bip01 L Finger0 (0.588585, 1.026735, 0.118606)
+ERROR: Pages in use exist at exit in PagedAllocator: N20RasterizerSceneDummy21GeometryInstanceDummyE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:170)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: 375 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2609)
+ERROR: 246 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)
+ERROR: 27 RID allocations of type 'N13RendererDummy15MaterialStorage13DummyMaterialE' were leaked at exit.
+ERROR: 11 RID allocations of type 'N13RendererDummy15MaterialStorage11DummyShaderE' were leaked at exit.
+ERROR: 195 RID allocations of type 'N13RendererDummy9DummyMeshE' were leaked at exit.
+ERROR: 21 RID allocations of type 'PN13RendererDummy14TextureStorage12DummyTextureE' were leaked at exit.
+ERROR: 98 RID allocations of type 'N17RendererSceneCull8InstanceE' were leaked at exit.

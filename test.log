@@ -1,0 +1,76 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+OK   incident archive opens from menu
+OK   incident archive returns to menu
+OK   career screen opens from menu
+OK   career screen returns to menu
+OK   touch: menu starts patrol
+OK   patrol car uses dedicated Octavia build
+OK   shift announcement reaches radio log
+OK   radio opens full dispatch screen
+OK   dispatch sends a backup unit
+OK   radio voice preference toggles
+OK   dispatch screen closes
+OK   rain toggles wet-road state
+OK   touch: gas held
+OK   touch: gas released
+OK   car accelerates
+OK   fuel and odometer update while driving
+OK   car brakes
+OK   exit control is separate from steering
+OK   touch: exit vehicle
+OK   touch: re-enter vehicle
+OK   steering right lowers yaw
+OK   horn on
+OK   horn off
+OK   manual held
+OK   hot key: yelp and lights
+OK   hot key off
+OK   stop order takes a target
+OK   driver pulls over and stops
+OK   officer leaves the car
+OK   officer walks
+OK   documents button on foot
+OK   inspection contact screen opens
+OK   inspection can be canceled without releasing the driver
+OK   breath test result cannot be rerolled
+OK   inspection requires all five stages
+OK   inspection advances to protocol
+OK   protocol scored
+OK   officer gets back in
+OK   driver flees
+OK   chase can be won (max gap 37 m)
+OK   lawful shot flattens a tyre
+OK   armed suspect appears
+OK   suspect surrenders
+OK   arrest offered
+OK   suspect arrested
+OK   damage smokes
+OK   repair at post
+OK   repaired
+OK   refuel is offered at post
+OK   refuel restores full tank
+OK   pedestrians walk
+OK   pedestrians stand on the pavement
+OK   career grows
+OK   career tracks correct inspection decisions
+OK   officer is a skinned character
+OK   officer wears the hi-vis vest
+OK   officer has walk animation
+OK   pedestrians are skinned characters
+OK   traffic yields to the siren (lane 6.1, x 25, turning false)
+OK   traffic car has animated turn indicators
+OK   dispatcher gives a call
+OK   ambulance dispatched to crash
+OK   crash scene can be processed
+OK   crash closed
+OK   ambulance clears after incident
+OK   accident report saved to shift log
+OK   accident report copied to career archive
+OK   stolen car call
+OK   post shift places the patrol car
+OK   traffic reaches the post
+OK   traffic is moving (31)
+OK   traffic stays on roads for 2 minutes (0 bad)
+WARNING: 4 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2609)

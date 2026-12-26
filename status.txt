@@ -1,0 +1,4 @@
+run=97 sha=46535300d94b485c996c3e82ed666d2bff75d192 status=success
+total 119840
+-rw-r--r-- 1 runner runner 121742563 Dec 26 09:18 dps.apk
+-rw-r--r-- 1 runner runner    968114 Dec 26 09:18 dps.apk.idsig
