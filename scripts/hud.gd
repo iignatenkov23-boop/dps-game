@@ -23,7 +23,7 @@ func _ready() -> void:
 func _ui_scale() -> float:
 	var v := get_viewport_rect().size
 	var base := minf(v.x / 760.0, v.y / 720.0)
-	var scale := main.career.touch_scale if main != null and main.career != null else 1.0
+	var scale: float = main.career.touch_scale if main != null and main.career != null else 1.0
 	return clampf(base * scale, 0.58, 1.0)
 
 func say(t: String, sec := 4.0) -> void:

@@ -56,7 +56,23 @@ jobs:
             '/Assets/Animations/all_animations_max_motextr_xy/?_run_neutral.max.fbx'
           mkdir -p assets/people/anim
           for p in $paths; do cp -r /tmp/rb/$p assets/people/; done
-          rm -rf assets/people/*/Export/*_facial.fbx assets/people/*/*.png assets/people/*/Textures/*specular* assets/people/*/Textures/*wrinkle* assets/people/*/Textures/*.mat assets/people/*/Textures/*.shader
+# Rocketbox FBX files retain their original texture paths from the source export.
+# Recreate those paths as links to the checked-in project texture directories.
+mkdir -p ../temp/Humans/with_opacity_version ../temp/Humans/without_opacity_version
+link_textures() {
+  local variant="$1" model="$2" folder="$3"
+  mkdir -p "../temp/Humans/$variant/$model"
+  ln -sfn "$PWD/assets/people/$folder/Textures" "../temp/Humans/$variant/$model/textures"
+}
+link_textures with_opacity_version f001 Female_Adult_01
+link_textures with_opacity_version f005 Female_Adult_05
+link_textures with_opacity_version f009 Female_Adult_09
+link_textures with_opacity_version m002 Male_Adult_01
+link_textures with_opacity_version m009 Male_Adult_05
+link_textures with_opacity_version m014 Male_Adult_08
+link_textures without_opacity_version m007 Male_Adult_12
+link_textures without_opacity_version m172 Police_Male_03
+          rm -rf assets/people/*/Export/*_facial.fbx assets/people/*/*.png assets/people/*/Textures/*wrinkle* assets/people/*/Textures/*.mat assets/people/*/Textures/*.shader
           sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick >/dev/null
           mogrify -resize '1024x1024>' assets/people/*/Textures/*.tga
           A=/tmp/rb/Assets/Animations
