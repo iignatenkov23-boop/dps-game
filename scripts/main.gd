@@ -141,6 +141,12 @@ func _on_hud(id: String) -> void:
 			hud.say("Голосовая радиосвязь: " + ("включена" if dispatch.voice_enabled else "выключена"), 3.0)
 		"settings":
 			hud.settings_open = true
+			hud.incidents_open = false
+		"incidents":
+			hud.incidents_open = true
+			hud.settings_open = false
+		"incidents_back":
+			hud.incidents_open = false
 		"settings_back":
 			hud.settings_open = false
 		"quality":
@@ -155,6 +161,8 @@ func _on_hud(id: String) -> void:
 			career.save()
 		"cam": cam_mode = (cam_mode + 1) % 4
 		"patrol", "post":
+			hud.settings_open = false
+			hud.incidents_open = false
 			career.shifts += 1
 			start_shift(id)
 		"menu":
@@ -673,7 +681,15 @@ func _test() -> void:
 	set_process(false)
 	await get_tree().process_frame
 	hud.menu = true
-	var at: Vector2 = hud.rects()["patrol"].get_center()
+	var at: Vector2 = hud.rects()["incidents"].get_center()
+	_touch(at, true)
+	_touch(at, false)
+	_check("incident archive opens from menu", hud.incidents_open)
+	at = hud.rects()["incidents_back"].get_center()
+	_touch(at, true)
+	_touch(at, false)
+	_check("incident archive returns to menu", not hud.incidents_open)
+	at = hud.rects()["patrol"].get_center()
 	_touch(at, true)
 	_touch(at, false)
 	_check("touch: menu starts patrol", not hud.menu)

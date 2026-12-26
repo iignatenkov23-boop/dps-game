@@ -9,6 +9,7 @@ var held := {}
 var doc := {}
 var menu := false
 var settings_open := false
+var incidents_open := false
 var message := ""
 var _msg_t := 0.0
 var _touch := {}
@@ -32,6 +33,8 @@ func rects() -> Dictionary:
 	if menu:
 		var bw := minf(320.0 * s, v.x - 32.0)
 		var bh := 82.0 * s
+		if incidents_open:
+			return {"incidents_back": Rect2(cx - bw * 0.5, v.y - 112.0 * s, bw, bh)}
 		if settings_open:
 			var top := v.y * 0.28
 			return {"quality": Rect2(cx - bw * 0.5, top, bw, bh),
@@ -41,10 +44,12 @@ func rects() -> Dictionary:
 		if v.x < 700.0:
 			return {"patrol": Rect2(cx - bw * 0.5, v.y * 0.48 - bh, bw, bh),
 				"post": Rect2(cx - bw * 0.5, v.y * 0.48 + 12.0 * s, bw, bh),
-				"settings": Rect2(cx - bw * 0.5, v.y * 0.48 + bh + 24.0 * s, bw, bh)}
+				"settings": Rect2(cx - bw * 0.5, v.y * 0.48 + bh + 24.0 * s, bw, bh),
+				"incidents": Rect2(cx - bw * 0.5, v.y * 0.48 + (bh + 12.0 * s) * 2.0, bw, bh)}
 		return {"patrol": Rect2(cx - bw - 8.0 * s, v.y * 0.5 - bh * 0.5, bw, bh),
 			"post": Rect2(cx + 8.0 * s, v.y * 0.5 - bh * 0.5, bw, bh),
-			"settings": Rect2(cx - bw * 0.5, v.y * 0.5 + bh * 0.5 + 18.0 * s, bw, bh)}
+			"settings": Rect2(cx - bw * 0.5, v.y * 0.5 + bh * 0.5 + 18.0 * s, bw, bh),
+			"incidents": Rect2(cx - bw * 0.5, v.y * 0.5 + bh * 0.5 + 108.0 * s, bw, bh)}
 	if not doc.is_empty():
 		if doc.stage == "check":
 			var bw := minf(290.0 * s, (v.x - 36.0 * s) * 0.5)
@@ -139,7 +144,7 @@ func _draw() -> void:
 	var s := _ui_scale()
 	var foot: Node = main.foot
 	var labels := {"left": "◀", "right": "▶", "brake": "ТОРМОЗ", "gas": "ГАЗ", "sgu": "СГУ", "cam": "КАМЕРА",
-		"night": "ДЕНЬ/НОЧЬ", "weather": "ПОГОДА", "hand": "РУЧНИК", "menu": "МЕНЮ", "radio": "РАЦИЯ", "patrol": "ПАТРУЛЬ", "post": "СТАЦ. ПОСТ", "settings": "НАСТРОЙКИ", "settings_back": "НАЗАД", "action": main.action_label(), "fine": "ВЫПИСАТЬ", "detain": "ЗАДЕРЖАТЬ", "release": "ОТПУСТИТЬ",
+		"night": "ДЕНЬ/НОЧЬ", "weather": "ПОГОДА", "hand": "РУЧНИК", "menu": "МЕНЮ", "radio": "РАЦИЯ", "patrol": "ПАТРУЛЬ", "post": "СТАЦ. ПОСТ", "settings": "НАСТРОЙКИ", "settings_back": "НАЗАД", "incidents": "АРХИВ ДТП", "incidents_back": "НАЗАД", "action": main.action_label(), "fine": "ВЫПИСАТЬ", "detain": "ЗАДЕРЖАТЬ", "release": "ОТПУСТИТЬ",
 		"suspend": "ОТСТРАНИТЬ", "protocol": "ПРОТОКОЛ", "exit": "СЕСТЬ" if foot.on_foot else "ВЫЙТИ",
 		"weapon": "КОБУРА" if foot.drawn else "ОРУЖИЕ", "fire": "ОГОНЬ %d" % foot.ammo, "shout": "КРИК", "baton": "ЖЕЗЛ"}
 	var quality_names := ["НИЗКАЯ", "СРЕДНЯЯ", "ВЫСОКАЯ"]
@@ -153,7 +158,17 @@ func _draw() -> void:
 	if menu:
 		draw_rect(Rect2(Vector2.ZERO, v), Color(0.02, 0.03, 0.07, 0.78))
 		_text(Vector2(v.x * 0.5, v.y * 0.5 - 105.0 * s), "СИМУЛЯТОР ДПС", 64, Color.WHITE, true)
-		if settings_open:
+		if incidents_open:
+			_text(Vector2(v.x * 0.5, v.y * 0.5 - 55.0 * s), "АРХИВ ПРОИСШЕСТВИЙ", 30, Color(0.7, 0.8, 1.0), true)
+			var log: Array = main.career.incident_log
+			if log.is_empty():
+				_text(Vector2(v.x * 0.5, v.y * 0.5 + 5.0 * s), "Записей пока нет", 20, Color.WHITE, true)
+			else:
+				for i in mini(6, log.size()):
+					var item: Dictionary = log[i]
+					var line := "%s · %s · %s" % [String(item.get("time", "--:--")), String(item.get("status", "Не оформлено")), String(item.get("weather", "погода неизвестна"))]
+					_text(Vector2(v.x * 0.5, v.y * 0.5 - 5.0 * s + i * 31.0 * s), line, 16, Color(0.85, 0.9, 0.96), true)
+		elif settings_open:
 			_text(Vector2(v.x * 0.5, v.y * 0.5 - 55.0 * s), "НАСТРОЙКИ", 30, Color(0.7, 0.8, 1.0), true)
 		else:
 			_text(Vector2(v.x * 0.5, v.y * 0.5 - 55.0 * s), "Выберите смену", 30, Color(0.7, 0.8, 1.0), true)
