@@ -1,6 +1,8 @@
 extends Node3D
 # Смена: вызовы дежурной части в патруле и поток машин на посту.
 
+const CarScript := preload("res://scripts/car.gd")
+
 var main: Node
 var mode := "patrol"
 var kind := ""          # "", "crash", "stolen", "drunk"
@@ -13,6 +15,8 @@ var _crashed: Array = []
 var _beam: MeshInstance3D
 var _feed := 0.0
 var reports: Array[Dictionary] = []
+var ambulance: Node3D
+var ambulance_lights: Array[OmniLight3D] = []
 
 func _ready() -> void:
 	var m := StandardMaterial3D.new()
@@ -59,6 +63,10 @@ func cancel() -> void:
 		c.speed = 0.0
 		main.traffic.place(c, Vector3(-77.0 + 3.5, 0, -40.0), Vector3(0, 0, -1))
 	_crashed.clear()
+	if is_instance_valid(ambulance):
+		ambulance.queue_free()
+	ambulance = null
+	ambulance_lights.clear()
 	if wanted != null:
 		wanted.stolen = false
 		wanted.armed = false
@@ -94,7 +102,8 @@ func make_call(k: String) -> bool:
 			_crashed.append(c)
 		dest = p
 		title = "ДТП"
-		announce("Экипажу ноль один: дорожно-транспортное происшествие, два автомобиля. Выезжайте.")
+		_spawn_ambulance(p)
+		announce("Экипажу ноль один: ДТП, два автомобиля. Скорая направлена к месту происшествия.")
 	else:
 		wanted = free[randi() % free.size()]
 		if k == "armed":
@@ -111,6 +120,57 @@ func make_call(k: String) -> bool:
 			announce("Очевидцы сообщают о нетрезвом водителе, номер %s." % wanted.plate)
 		dest = wanted.node.position
 	return true
+
+
+func _service_box(parent: Node3D, size: Vector3, pos: Vector3, material: Material) -> void:
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	var part := MeshInstance3D.new()
+	part.mesh = mesh
+	part.material_override = material
+	part.position = pos
+	parent.add_child(part)
+
+func _spawn_ambulance(at: Vector3) -> void:
+	if is_instance_valid(ambulance):
+		ambulance.queue_free()
+	ambulance = Node3D.new()
+	ambulance.set_script(CarScript)
+	add_child(ambulance)
+	ambulance.build(Color(0.92, 0.93, 0.9), false, "А 103 СМ 77", "van")
+	ambulance.position = at + Vector3(0, 0, -13.0)
+	ambulance.rotation.y = 0.0
+	var white := StandardMaterial3D.new()
+	white.albedo_color = Color(0.94, 0.95, 0.93)
+	var red := StandardMaterial3D.new()
+	red.albedo_color = Color(0.78, 0.025, 0.025)
+	red.emission_enabled = true
+	red.emission = Color(0.7, 0.015, 0.015)
+	var blue := StandardMaterial3D.new()
+	blue.albedo_color = Color(0.025, 0.12, 0.8)
+	blue.emission_enabled = true
+	blue.emission = Color(0.02, 0.08, 0.8)
+	for side in [-1.0, 1.0]:
+		_service_box(ambulance, Vector3(0.025, 0.18, 2.0), Vector3(side * 1.005, 1.05, -0.15), red)
+		_service_box(ambulance, Vector3(0.035, 0.42, 0.12), Vector3(side * 1.025, 1.24, -0.15), red)
+		_service_box(ambulance, Vector3(0.035, 0.12, 0.42), Vector3(side * 1.025, 1.24, -0.15), red)
+		var label := Label3D.new()
+		label.text = "СКОРАЯ ПОМОЩЬ"
+		label.font_size = 44
+		label.pixel_size = 0.002
+		label.position = Vector3(side * 1.025, 1.48, -0.15)
+		label.rotation.y = side * PI * 0.5
+		ambulance.add_child(label)
+	_service_box(ambulance, Vector3(1.0, 0.06, 0.24), Vector3(0, 2.36, -0.15), white)
+	for pair in [[-0.34, red], [0.34, blue]]:
+		var beacon := OmniLight3D.new()
+		beacon.position = Vector3(pair[0], 2.55, -0.15)
+		beacon.light_color = red.albedo_color if pair[1] == red else blue.albedo_color
+		beacon.omni_range = 11.0
+		beacon.light_energy = 0.0
+		ambulance.add_child(beacon)
+		ambulance_lights.append(beacon)
+
 
 func can_process_scene() -> bool:
 	return kind == "crash" and _busy < 0.0 and dest != null and main.car.position.distance_to(dest) < 14.0 and absf(main.speed) < 1.0
@@ -150,6 +210,9 @@ func penalty(force: int) -> void:
 	main.score -= mini(force, 20)
 
 func step(d: float) -> void:
+	var flash_on := fmod(Time.get_ticks_msec() / 1000.0, 0.4) < 0.2
+	for i in ambulance_lights.size():
+		ambulance_lights[i].light_energy = 2.8 if (i == 0) == flash_on else 0.0
 	_beam.visible = dest != null
 	if dest != null:
 		_beam.position = dest + Vector3(0, 22.0, 0)
