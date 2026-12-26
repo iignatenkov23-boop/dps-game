@@ -6,6 +6,7 @@ const People := preload("res://scripts/people.gd")
 const Foot := preload("res://scripts/foot.gd")
 const Career := preload("res://scripts/career.gd")
 const Protocol := preload("res://scripts/protocol.gd")
+const Dispatch := preload("res://scripts/dispatch.gd")
 
 var world: Node3D
 var traffic: Node3D
@@ -42,6 +43,7 @@ var _signal_was := false
 var _talks := 0
 var _light_tick := 0.0
 var duty: Node3D
+var dispatch: Node
 var people: Node3D
 var foot: Node3D
 var career: Node
@@ -67,6 +69,8 @@ func _ready() -> void:
 	add_child(siren)
 	engine = load("res://scripts/engine_sound.gd").new()
 	add_child(engine)
+	dispatch = Dispatch.new()
+	add_child(dispatch)
 	cam = Camera3D.new()
 	cam.fov = 62.0
 	cam.far = 600.0
