@@ -224,9 +224,9 @@ func step(d: float) -> void:
 		elif _busy <= 0.0:
 			main.score += 120
 			if not reports.is_empty():
-			reports[0].status = "Оформлено"
+				reports[0].status = "Оформлено"
 			main.dispatch.receive("ДТП оформлено. Материалы внесены в журнал происшествий.")
-		announce("ДТП оформлено, движение восстановлено.")
+			announce("ДТП оформлено, движение восстановлено.")
 			cancel()
 	if wanted != null:
 		dest = wanted.node.position
