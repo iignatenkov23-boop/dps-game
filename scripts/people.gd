@@ -59,8 +59,8 @@ func _begin_crossing(p: Dictionary, side: int, at: Vector3) -> bool:
 			next_s = at.x - p.c.x + HALF
 		3:
 			direction = Vector3.LEFT
-		next_c.x -= 80.0
-		next_s = side_len + (at.z - p.c.z) + HALF
+			next_c.x -= 80.0
+			next_s = side_len + (at.z - p.c.z) + HALF
 	if absf(next_c.x) > main.world.EDGE - 40.0 or absf(next_c.z) > main.world.EDGE - 40.0:
 		return false
 	var destination := at + direction * (80.0 - HALF * 2.0)
