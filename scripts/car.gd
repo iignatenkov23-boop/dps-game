@@ -41,6 +41,7 @@ const RADIUS := 0.36
 # тип -> [масштаб длины, добавка высоты кузова, крыша (высота), сдвиг задней части салона]
 const TYPES := {
 	"sedan": {"body": BODY, "cabin": CABIN},
+	"octavia": {"body": BODY, "cabin": CABIN, "axle": 1.48, "radius": 0.36, "clear": 0.29},
 	"hatch": {"body": [[-2.02, 0.68, 0.86], [-1.96, 0.84, 1.02], [-1.7, 0.89, 1.06], [-0.6, 0.91, 1.03], [0.4, 0.91, 1.0],
 			[1.05, 0.9, 0.99], [1.55, 0.89, 0.92], [2.0, 0.84, 0.8], [2.14, 0.62, 0.62]],
 		"cabin": [[-2.0, 0.83, 0.7, 1.05], [-1.78, 0.85, 0.66, 1.45], [-0.8, 0.86, 0.65, 1.55], [0.05, 0.86, 0.65, 1.52],
@@ -134,7 +135,7 @@ func build(color: Color, police := false, plate := "", type := "sedan") -> void:
 	radius = t.get("radius", RADIUS)
 	clear = t.get("clear", 0.3)
 	half_len = body[body.size() - 1][0]
-	if police and ResourceLoader.exists(MODEL):
+	if police and type != "octavia" and ResourceLoader.exists(MODEL):
 		_build_model(plate)
 		return
 	var shader := Shader.new()
@@ -280,14 +281,43 @@ func _wheel(pos: Vector3, side: float, front: bool, black: Material, chrome: Mat
 		steer_pivots.append(pivot)
 
 func _police(black: Material) -> void:
+	# Отдельный патрульный седан класса Octavia, не случайный CarConcept из CI.
+	var blue := _m(Color(0.015, 0.12, 0.52), 0.32, 0.42)
+	var silver := _m(Color(0.72, 0.75, 0.79), 0.24, 0.9)
+	# Передняя решётка, хромированная окантовка и нижняя губа бампера.
+	_box(Vector3(0.78, 0.22, 0.075), black, Vector3(0, 0.65, half_len + 0.035))
+	_box(Vector3(0.82, 0.025, 0.085), silver, Vector3(0, 0.77, half_len + 0.04))
+	_box(Vector3(0.82, 0.025, 0.085), silver, Vector3(0, 0.53, half_len + 0.04))
+	for i in 5:
+		_box(Vector3(0.72, 0.012, 0.018), silver, Vector3(0, 0.57 + i * 0.038, half_len + 0.08))
+	var badge := SphereMesh.new()
+	badge.radius = 0.075
+	badge.height = 0.035
+	_add(badge, silver, Vector3(0, 0.66, half_len + 0.105), self, Vector3(PI * 0.5, 0, 0))
+	_box(Vector3(1.48, 0.11, 0.12), black, Vector3(0, 0.39, half_len - 0.02))
+	_box(Vector3(1.1, 0.045, 0.1), silver, Vector3(0, 0.36, half_len + 0.045))
+	# Контрастная российская ливрея и маркировка на дверях.
 	for side in [-1.0, 1.0]:
+		_box(Vector3(0.018, 0.16, 1.12), blue, Vector3(side * 0.925, 0.69, -0.08))
+		_box(Vector3(0.022, 0.035, 0.94), silver, Vector3(side * 0.94, 0.78, -0.08))
+		_box(Vector3(0.18, 0.12, 0.18), black, Vector3(side * 0.98, 1.02, 0.76))
+		_box(Vector3(0.19, 0.035, 0.2), silver, Vector3(side * 1.0, 1.08, 0.76))
 		var t := Label3D.new()
 		t.text = "ДПС  ПОЛИЦИЯ"
 		t.font_size = 72
 		t.pixel_size = 0.0022
-		t.position = Vector3(side * 0.93, 0.71, 0.15)
+		t.position = Vector3(side * 0.95, 0.71, 0.15)
 		t.rotation.y = side * PI * 0.5
 		add_child(t)
+		var unit := Label3D.new()
+		unit.text = "РОССИЯ"
+		unit.font_size = 34
+		unit.pixel_size = 0.0016
+		unit.position = Vector3(side * 0.95, 0.56, -0.78)
+		unit.rotation.y = side * PI * 0.5
+		add_child(unit)
+	# Короткая антенна и детализированная LED-балка.
+	_bar(Vector3(-0.02, 1.57, -1.02), Vector3(-0.02, 1.88, -1.08), 0.018, black)
 	_police_bar(black, 1.555, -0.3)
 
 # Крыша: алюминиевое основание, светодиодные модули с отражателями и линзами,
