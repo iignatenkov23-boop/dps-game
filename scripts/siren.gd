@@ -96,7 +96,8 @@ func _sample(dt: float) -> float:
 			"TWO_TONE":
 				f = 610.0 if fposmod(_t, 0.86) < 0.43 else 790.0
 				f2 = f * 1.34
-			"FAST":
+			"FAST", "YELP":
+				# YELP/FAST: быстрый частый цикл, отдельный режим от WAIL и двухтонального сигнала.
 				var phase := fposmod(_t, 0.28) / 0.28
 				f = lerpf(690.0, 1240.0, 0.5 - 0.5 * cos(phase * TAU))
 				f2 = f * 1.42
