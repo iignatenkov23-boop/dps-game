@@ -113,9 +113,10 @@ func rects() -> Dictionary:
 				d[ids[n]] = Rect2(cx - 420.0 * s + n * 212.0 * s, v.y - 90.0 * s, 204.0 * s, 64.0 * s)
 		return d
 	var foot: Node = main.foot
-	var top_w := minf(110.0 * s, (v.x - 32.0 * s) / 6.0)
+	# Seven independent top-row slots: exit/enter is never placed over steering.
 	var top_gap := 4.0 * s
-	var top_x := v.x - 16.0 * s - 6.0 * top_w - 5.0 * top_gap
+	var top_w := minf(110.0 * s, (v.x - 32.0 * s - 6.0 * top_gap) / 7.0)
+	var top_x := v.x - 16.0 * s - 7.0 * top_w - 6.0 * top_gap
 	var bw := minf(130.0 * s, (v.x - 52.0 * s) / 4.0)
 	var bh := 108.0 * s
 	var left_x := 16.0 * s
@@ -134,21 +135,22 @@ func rects() -> Dictionary:
 		"gas": Rect2(gas_x, v.y - bh - 16.0 * s, bw, bh),
 		"hand": Rect2(brake_x, v.y - bh - 112.0 * s, bw, 82.0 * s),
 		"weapon": Rect2(right_x, v.y - bh - 112.0 * s, bw, 82.0 * s),
-		"menu": Rect2(top_x, 12.0 * s, top_w, 48.0 * s),
-		"night": Rect2(top_x + top_w + top_gap, 12.0 * s, top_w, 48.0 * s),
-		"weather": Rect2(top_x + (top_w + top_gap) * 2.0, 12.0 * s, top_w, 48.0 * s),
-		"cam": Rect2(top_x + (top_w + top_gap) * 3.0, 12.0 * s, top_w, 48.0 * s),
-		"sgu": Rect2(top_x + (top_w + top_gap) * 4.0, 12.0 * s, top_w, 48.0 * s),
-		"radio": Rect2(top_x + (top_w + top_gap) * 5.0, 12.0 * s, top_w, 48.0 * s)
+		"exit": Rect2(top_x, 12.0 * s, top_w, 48.0 * s),
+		"menu": Rect2(top_x + (top_w + top_gap), 12.0 * s, top_w, 48.0 * s),
+		"night": Rect2(top_x + (top_w + top_gap) * 2.0, 12.0 * s, top_w, 48.0 * s),
+		"weather": Rect2(top_x + (top_w + top_gap) * 3.0, 12.0 * s, top_w, 48.0 * s),
+		"cam": Rect2(top_x + (top_w + top_gap) * 4.0, 12.0 * s, top_w, 48.0 * s),
+		"sgu": Rect2(top_x + (top_w + top_gap) * 5.0, 12.0 * s, top_w, 48.0 * s),
+		"radio": Rect2(top_x + (top_w + top_gap) * 6.0, 12.0 * s, top_w, 48.0 * s)
 	}
 	if foot.on_foot:
 		r.erase("sgu")
 		r["shout"] = Rect2(left_x, v.y - bh - 16.0 * s, bw, bh)
 		r["baton"] = Rect2(left_x, v.y - bh - 112.0 * s, bw, 82.0 * s)
-		if foot.pos.distance_to(main.car.position) < 4.0:
-			r["exit"] = Rect2(left_x, v.y - 112.0 * s, bw, 76.0 * s)
-	elif absf(main.speed) < 1.0:
-		r["exit"] = Rect2(left_x, v.y - 112.0 * s, bw, 76.0 * s)
+	if not foot.on_foot and absf(main.speed) >= 1.0:
+		r.erase("exit")
+	elif foot.on_foot and foot.pos.distance_to(main.car.position) >= 4.0:
+		r.erase("exit")
 	if foot.drawn:
 		r["fire"] = Rect2(gas_x, v.y - bh - 120.0 * s, bw, 82.0 * s)
 	if main.action_label() != "":
