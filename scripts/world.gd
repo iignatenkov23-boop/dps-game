@@ -2,7 +2,7 @@ extends Node3D
 # Город: сетка улиц с шагом BLOCK, правостороннее движение.
 
 const BLOCK := 80.0
-const HALF := 2                 # улицы с индексами -HALF..HALF
+const HALF := 3                 # улицы с индексами -HALF..HALF
 const EDGE := BLOCK * HALF
 const ROAD := 14.0
 const POST := Vector3(40.0, 0.0, 11.0)   # стационарный пост у центральной улицы
@@ -195,7 +195,8 @@ func _buildings() -> void:
 	var shader := Shader.new()
 	shader.code = BUILDING
 	var looks := [["brick", Color(1, 1, 1)], ["brick", Color(1.0, 0.85, 0.7)], ["plaster", Color(0.95, 0.9, 0.78)],
-		["plaster", Color(0.7, 0.8, 0.92)], ["plaster", Color(0.92, 0.72, 0.62)], ["plaster", Color(0.9, 0.9, 0.9)]]
+		["plaster", Color(0.7, 0.8, 0.92)], ["plaster", Color(0.92, 0.72, 0.62)], ["plaster", Color(0.9, 0.9, 0.9)],
+		["brick", Color(0.56, 0.59, 0.62)], ["plaster", Color(0.58, 0.62, 0.64)]]
 	for l in looks:
 		var m := ShaderMaterial.new()
 		m.shader = shader
@@ -215,7 +216,10 @@ func _buildings() -> void:
 			for side in 4:
 				for slot in 3:
 					var along := (slot - 1) * 17.5
+					var industrial := abs(bx) == 2 or abs(bz) == 2
 					var h := 3.2 * _rng.randi_range(2, 7) + 0.6
+					if industrial:
+						h = 3.2 * _rng.randi_range(2, 4) + 0.6
 					var w := 15.5
 					var off := Vector3(along, 0, -23.0)
 					if slot != 1:
@@ -232,7 +236,8 @@ func _buildings() -> void:
 					if overlap:
 						continue
 					walls.append(r)
-					box(size, _bmats[_rng.randi() % _bmats.size()], p)
+					var material_index := _rng.randi_range(6, 7) if industrial else _rng.randi_range(0, 5)
+					box(size, _bmats[material_index], p)
 					box(Vector3(size.x + 0.5, 0.35, size.z + 0.5), roof, p + Vector3(0, h * 0.5 + 0.15, 0))
 					box(Vector3(2.0, 1.2, 2.0), roof, p + Vector3(_rng.randf_range(-3, 3), h * 0.5 + 0.8, _rng.randf_range(-3, 3)))
 
