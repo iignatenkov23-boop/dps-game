@@ -448,6 +448,7 @@ func _build_model(plate: String) -> void:
 		t.pixel_size = 0.0022
 		t.modulate = Color(0.03, 0.12, 0.55)
 		t.outline_modulate = Color.WHITE
+		t.double_sided = false
 		t.position = Vector3(side * (half + 0.01), top * 0.52, 0.1)
 		t.rotation.y = side * PI * 0.5
 		add_child(t)

@@ -10,6 +10,7 @@ var skel: Skeleton3D
 var player: AnimationPlayer
 var female := false
 var hand := -1
+var vest_parts := 0
 var _bones := {}
 var _to_root := Transform3D.IDENTITY
 var _current := ""
@@ -225,7 +226,10 @@ func _vest() -> void:
 	var front := 0.0
 	var back := 0.0
 	for mi in meshes:
-		var xf := rel(mi, root)
+		var bind_bone: int = mi.skin.get_bind_bone(0)
+		if bind_bone < 0:
+			bind_bone = skel.find_bone(mi.skin.get_bind_name(0))
+		var xf: Transform3D = _to_root * skel.get_bone_global_rest(bind_bone) * mi.skin.get_bind_pose(0)
 		var inv := xf.basis.inverse()
 		for s in mi.mesh.get_surface_count():
 			var mat: Material = mi.mesh.surface_get_material(s)
@@ -273,6 +277,7 @@ func _vest() -> void:
 				out.transform = mi.transform
 				mi.get_parent().add_child(out)
 				out.skeleton = out.get_path_to(skel)
+				vest_parts += 1
 	var spine := bone("spine2")
 	if spine < 0 or front == 0.0:
 		return

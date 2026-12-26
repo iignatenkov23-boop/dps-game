@@ -71,7 +71,7 @@ func exit_car() -> void:
 	var left := Vector3(f.z, 0, -f.x)
 	pos = main.car.position + left * 1.7
 	pos += main.world.push_out(pos, 0.35)
-	officer.position = pos
+	officer.position = pos + Vector3(0, main.world.ground_y(pos), 0)
 	officer.rotation.y = yaw
 	officer.visible = true
 	drawn = false
@@ -240,7 +240,7 @@ func step(d: float, inp: Dictionary) -> void:
 			r.y = 0.0
 			if r.length() < 1.25 and r.length() > 0.01:
 				pos += r.normalized() * (1.25 - r.length())
-	officer.position = pos
+	officer.position = pos + Vector3(0, main.world.ground_y(pos), 0)
 	officer.rotation.y = yaw
 	officer.pose = "aim" if drawn else ("wave" if wave_t > 0.0 else "")
 	officer.gun.visible = drawn

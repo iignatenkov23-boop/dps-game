@@ -702,6 +702,7 @@ func _test() -> void:
 	_check("pedestrians walk", people.list.size() == 18)
 	_check("career grows", career.xp > 0 and career.protocols >= 1)
 	_check("officer is a skinned character", foot.officer.avatar != null)
+	_check("officer wears the hi-vis vest", foot.officer.avatar != null and foot.officer.avatar.vest_parts > 0)
 	_check("officer has walk animation", foot.officer.avatar != null and foot.officer.avatar.player.has_animation("walk"))
 	_check("pedestrians are skinned characters", people.list[0].n.avatar != null)
 	duty.cancel()

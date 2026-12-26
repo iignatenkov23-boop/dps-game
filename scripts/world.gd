@@ -325,6 +325,12 @@ func _post() -> void:
 		add_child(mi)
 
 # выталкивает круг из стен; возвращает вектор коррекции
+# высота поверхности: тротуары и дворы приподняты над проезжей частью
+func ground_y(p: Vector3) -> float:
+	var x := absf(p.x - roundf(p.x / BLOCK) * BLOCK)
+	var z := absf(p.z - roundf(p.z / BLOCK) * BLOCK)
+	return 0.15 if x > ROAD * 0.5 and z > ROAD * 0.5 else 0.0
+
 func push_out(p: Vector3, radius: float) -> Vector3:
 	var out := Vector3.ZERO
 	var q := Vector2(p.x, p.z)

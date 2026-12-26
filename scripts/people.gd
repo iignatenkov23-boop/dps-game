@@ -66,6 +66,7 @@ func step(d: float) -> void:
 		p.off = off.limit_length(3.0)
 		var look := ahead - at
 		h.rotation.y = atan2(look.x, look.z)
-		h.position = at + p.off
+		var spot: Vector3 = at + p.off
+		h.position = spot + Vector3(0, main.world.ground_y(spot), 0)
 		if near:
 			h.animate(d, absf(p.v))
