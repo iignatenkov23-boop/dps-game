@@ -33,7 +33,7 @@ jobs:
         run: |
           mkdir -p assets
           t=https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k
-          get() { curl -fsSL --retry 3 -A dps-build -o "$1" "$2"; }
+          get() { curl -fL --retry 8 --retry-all-errors --retry-delay 3 --connect-timeout 20 --max-time 120 -A dps-build -o "$1" "$2"; }
           for p in asphalt:asphalt_02 brick:red_brick_03 plaster:beige_wall_001 pavement:concrete_pavement ground:forrest_ground_01; do
             n=${p%:*}; id=${p#*:}
             get assets/${n}_diff.jpg $t/$id/${id}_diff_1k.jpg
