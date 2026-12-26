@@ -48,6 +48,9 @@ var people: Node3D
 var foot: Node3D
 var career: Node
 var health := 100.0
+var fuel := 100.0
+var odometer_km := 0.0
+var _fuel_warned := false
 var flee_time := 0.0
 var pressure := 0.0
 var _far_t := 0.0
@@ -197,6 +200,8 @@ func action_label() -> String:
 		return ""
 	if health < 100.0 and not foot.on_foot and _at_post():
 		return "РЕМОНТ"
+	if fuel < 99.0 and not foot.on_foot and _at_post():
+		return "ЗАПРАВИТЬ"
 	if target == null and _at_post() and _candidate() != null:
 		return "ВЗМАХНУТЬ ЖЕЗЛОМ"
 	return ""
@@ -210,6 +215,10 @@ func _action() -> void:
 			health = 100.0
 			car.set_damage(health)
 			hud.say("Машина отремонтирована")
+		"ЗАПРАВИТЬ":
+			fuel = 100.0
+			_fuel_warned = false
+			hud.say("Топливный бак заполнен")
 		"ВЫЗВАТЬ ЭВАКУАТОР":
 			score -= 50
 			health = 100.0
@@ -439,9 +448,13 @@ func _player(d: float, inp: Dictionary) -> void:
 		inp = {"brake": speed > 0.3}
 	var steer_in := float(inp.get("right", false)) - float(inp.get("left", false))
 	steer = move_toward(steer, steer_in, d * (2.2 if steer_in != 0.0 else 4.0))
-	var gas: bool = inp.get("gas", false)
+	var gas: bool = inp.get("gas", false) and fuel > 0.0
 	var brake: bool = inp.get("brake", false)
+	if inp.get("gas", false) and fuel <= 0.0 and not _fuel_warned:
+		_fuel_warned = true
+		hud.say("Топливо закончилось. Нужна заправка на посту.", 6.0)
 	if gas:
+		fuel = maxf(0.0, fuel - d * (0.012 + absf(speed) * 0.00035))
 		speed += (14.0 if speed < 0.0 else 11.0 * (1.0 - maxf(speed, 0.0) / 62.0)) * d
 	elif brake:
 		speed -= ((10.0 if world.rain or world.weather == "snow" else 15.0) if speed > 0.3 else 4.0) * d
@@ -467,6 +480,7 @@ func _player(d: float, inp: Dictionary) -> void:
 	var pitch := -0.02 if gas and speed < 25.0 else (0.035 if brake and speed > 1.0 else 0.0)
 	car.rotation.x = lerpf(car.rotation.x, pitch, minf(1.0, d * 5.0))
 	car.position += vel * d
+	odometer_km += absf(speed) * d / 1000.0
 	var fix := Vector3.ZERO
 	for off in [1.35, -1.35]:
 		var p: Vector3 = car.position + fwd * off
@@ -781,6 +795,10 @@ func _test() -> void:
 	_check("repair at post", action_label() == "РЕМОНТ")
 	_action()
 	_check("repaired", health == 100.0 and not car._smoke.emitting)
+	fuel = 12.0
+	_check("refuel is offered at post", action_label() == "ЗАПРАВИТЬ")
+	_action()
+	_check("refuel restores full tank", fuel == 100.0)
 	_check("pedestrians walk", people.list.size() == 18)
 	people.step(0.05)
 	_check("pedestrians stand on the pavement", people.list.all(func(p): return p.n.pose == "down" or absf(p.n.position.y - world.ground_y(p.n.position)) < 0.01))
