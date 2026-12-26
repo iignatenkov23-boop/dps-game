@@ -153,7 +153,7 @@ func start_shift(mode: String) -> void:
 		hud.say("Идёт дождь: тормозной путь длиннее", 5.0)
 
 func me() -> Vector3:
-	return foot.pos if foot.on_foot else car.position
+	return foot.pos if foot != null and foot.on_foot else car.position
 
 func _at_post() -> bool:
 	return me().distance_to(world.POST) < 14.0 and absf(speed) < 1.0
@@ -708,6 +708,7 @@ func _test() -> void:
 	start_shift("patrol")
 	c = traffic.cars[7]
 	_place(c)
+	c.drunk = false
 	car.position = c.node.position - c.dir * 12.0
 	yaw = atan2(c.dir.x, c.dir.z)
 	panel.visible = true
@@ -716,7 +717,7 @@ func _test() -> void:
 	traffic.player_dir = c.dir
 	for i in 45:
 		traffic.step(1.0 / 30.0, car.position)
-	_check("traffic yields to the siren", c.lane > 4.5)
+	_check("traffic yields to the siren (lane %.1f, x %.0f, turning %s)" % [c.lane, c.node.position.x, not c.curve.is_empty()], c.lane > 4.5)
 	siren.tone = ""
 	traffic.siren_on = false
 	duty.cancel()
