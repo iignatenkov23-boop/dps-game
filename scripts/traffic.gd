@@ -11,7 +11,8 @@ const NAMES := ["Иванов Пётр Сергеевич", "Смирнова А
 
 var world: Node3D
 var cars: Array = []
-var siren_on := false
+var siren_on := false # legacy compatibility
+var emergency_active := false
 var player_dir := Vector3.ZERO
 var wet := false
 var clock := 0.0
@@ -122,15 +123,21 @@ func _drive(c: Dictionary, dt: float, player_pos: Vector3) -> void:
 			var ahead := r.dot(fwd)
 			if ahead > 0.0 and ahead < 13.0 and absf(r.dot(right_of(fwd))) < 2.0:
 				want = minf(want, maxf(0.0, (ahead - 7.0) * 2.0))
-	# уступить машине с сиреной, которая догоняет сзади
+	# Приоритет спецтранспорта: одновременно должны работать маячки и слышимый сигнал.
+	# Уступают как машины впереди патруля, так и встречный поток на близкой дистанции.
 	var yielding := false
-	if mode == "drive" and siren_on and c.curve.is_empty():
-		var back: Vector3 = player_pos - pos
-		var behind: float = back.dot(c.dir)
-		yielding = behind < 2.0 and behind > -40.0 and absf(back.dot(right_of(c.dir))) < 5.0 and player_dir.dot(c.dir) > 0.5
+	if mode == "drive" and emergency_active and c.curve.is_empty():
+		var to_patrol: Vector3 = player_pos - pos
+		var longitudinal := to_patrol.dot(c.dir)
+		var lateral := absf(to_patrol.dot(right_of(c.dir)))
+		var same_direction := player_dir.dot(c.dir) > 0.55 and longitudinal < 3.0 and longitudinal > -52.0
+		var oncoming := player_dir.dot(c.dir) < -0.55 and longitudinal > -3.0 and longitudinal < 52.0
+		yielding = lateral < 8.5 and (same_direction or oncoming)
 	if yielding:
-		c.lane = move_toward(c.lane, 5.6, dt * 2.0)
-		want = minf(want, 6.0)
+		# Уводим автомобиль к правому краю своей полосы, затем освобождаем коридор.
+		c.lane = move_toward(c.lane, 6.1, dt * 2.8)
+		var emergency_gap := pos.distance_to(player_pos)
+		want = minf(want, 2.0 if emergency_gap < 15.0 else 7.0)
 	elif mode == "drive" and not c.drunk and c.lane > LANE:
 		c.lane = move_toward(c.lane, LANE, dt * 1.2)
 	if wet and mode != "flee":
