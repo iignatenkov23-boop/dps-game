@@ -818,6 +818,7 @@ func _test() -> void:
 	duty.process_scene()
 	_run(9.0)
 	_check("crash closed", duty.kind == "")
+	_check("accident report saved to shift log", not duty.reports.is_empty() and duty.reports[0].status == "Оформлено" and career.incidents > 0)
 	_check("stolen car call", duty.make_call("stolen") and duty.wanted != null and duty.wanted.stolen)
 	duty.cancel()
 	duty.start("post")
