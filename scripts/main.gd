@@ -462,7 +462,6 @@ func _verdict(id: String) -> void:
 		career.protocols += 1
 	if id == "detain" and id == right:
 		career.detentions += 1
-		career.arrests += 1
 	career.save()
 	score += pts
 	dispatch.receive("Решение по автомобилю %s: %s. Начислено %d очков." % [String(t.plate), names[id], pts], "ЭКИПАЖ 01")
@@ -835,10 +834,16 @@ func _test() -> void:
 		target.ran_red = false
 		_open_docs()
 		_check("inspection contact screen opens", hud.doc.get("stage", "") == "contact")
+		_on_hud("inspection_cancel")
+		_check("inspection can be canceled without releasing the driver", hud.doc.is_empty() and target != null)
+		_open_docs()
 		_on_hud("inspection_greet")
 		_on_hud("inspection_documents")
 		_on_hud("inspection_database")
 		_on_hud("inspection_breath")
+		var breath_result: float = inspection.breath_value
+		_on_hud("inspection_breath")
+		_check("breath test result cannot be rerolled", is_equal_approx(inspection.breath_value, breath_result))
 		_on_hud("inspection_vehicle")
 		_check("inspection requires all five stages", inspection.ready_to_protocol())
 		_on_hud("protocol")

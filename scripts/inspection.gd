@@ -34,6 +34,8 @@ func perform(action: String) -> String:
 			findings["Контакт"] = "Инспектор представился, причина остановки разъяснена"
 			return "Контакт установлен. Водитель готов к проверке."
 		"documents":
+			if documents_checked:
+				return "Документы уже проверены."
 			documents_checked = true
 			var license := "действительно" if bool(driver.get("license", true)) else ("лишён прав" if bool(driver.get("deprived", false)) else "не выдавалось")
 			var osago := "действует" if bool(driver.get("osago", true)) else "не предъявлен / отсутствует"
@@ -41,16 +43,22 @@ func perform(action: String) -> String:
 			findings["ОСАГО"] = osago
 			return "Документы проверены: ВУ %s, ОСАГО %s." % [license, osago]
 		"database":
+			if database_checked:
+				return "Запрос по базам уже выполнен."
 			database_checked = true
 			findings["Розыск автомобиля"] = "числится в розыске" if bool(driver.get("stolen", false)) else "не числится"
 			findings["Ориентировки"] = "есть совпадение" if bool(driver.get("armed", false)) else "совпадений нет"
 			return "Запрос по базам выполнен. Результаты добавлены в материалы."
 		"breath":
+			if breath_checked:
+				return "Результат алкотестера уже зафиксирован: " + String(findings["Проверка на алкоголь"])
 			breath_checked = true
 			breath_value = randf_range(0.32, 0.68) if bool(driver.get("drunk", false)) else 0.0
 			findings["Проверка на алкоголь"] = ("обнаружено %.2f мг/л" % breath_value) if breath_value > 0.0 else "0,00 мг/л, признаков опьянения нет"
 			return "Результат освидетельствования: " + String(findings["Проверка на алкоголь"])
 		"vehicle":
+			if vehicle_checked:
+				return "Осмотр автомобиля уже зафиксирован."
 			vehicle_checked = true
 			findings["Регистрационный знак"] = String(driver.get("plate", "не установлен"))
 			findings["Скорость по радару"] = "%d км/ч" % int(driver.get("top", 0))
