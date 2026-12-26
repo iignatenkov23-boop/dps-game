@@ -136,6 +136,12 @@ func _on_hud(id: String) -> void:
 		else:
 			hud.doc.picked[k] = true
 		return
+	if id == "inspection_cancel":
+		inspection.finish()
+		hud.doc = {}
+		dispatch.receive("Проверка водителя прервана экипажем.", "ЭКИПАЖ 01")
+		hud.say("Проверка завершена без вынесения решения.", 3.0)
+		return
 	if id.begins_with("inspection_"):
 		var result: String = inspection.perform(id.trim_prefix("inspection_"))
 		hud.doc["lines"] = inspection.summary_lines()
