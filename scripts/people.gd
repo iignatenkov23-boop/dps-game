@@ -3,7 +3,7 @@ extends Node3D
 
 const Human := preload("res://scripts/human.gd")
 const HALF := 29.3
-const COUNT := 18
+const COUNT := 28
 
 var main: Node
 var list: Array = []
@@ -19,7 +19,7 @@ func _ready() -> void:
 		h.build(shirts[i % shirts.size()], shirts[(i + 3) % shirts.size()].darkened(0.55), false,
 			Color(0.08, 0.05, 0.03).lightened(rng.randf() * 0.25))
 		h.scale = Vector3.ONE * rng.randf_range(0.92, 1.05)
-		var block := Vector3((rng.randi_range(-2, 1) + 0.5) * 80.0, 0, (rng.randi_range(-2, 1) + 0.5) * 80.0)
+		var block := Vector3((rng.randi_range(-3, 2) + 0.5) * 80.0, 0, (rng.randi_range(-2, 1) + 0.5) * 80.0)
 		if i < 8:
 			block = Vector3(40.0 if i % 2 == 0 else -40.0, 0, 40.0 if i % 4 < 2 else -40.0)
 		list.append({"n": h, "c": block, "s": rng.randf() * HALF * 8.0, "v": rng.randf_range(1.0, 1.5) * (1 if i % 2 == 0 else -1),
