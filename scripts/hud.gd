@@ -179,6 +179,7 @@ func _draw() -> void:
 		draw_arc(c + Vector2(0, -30.0 * s), 9.0 * s, 0.0, TAU, 20, Color(1, 1, 1, 0.8), 2.0)
 	if not foot.on_foot:
 		_text(Vector2(v.x * 0.5, v.y - 145.0 * s), "%d км/ч" % roundi(absf(main.speed) * 3.6), 38, Color.WHITE, true)
+		_text(Vector2(v.x * 0.5, v.y - 112.0 * s), "ОБОРОТЫ %d  ·  ТОПЛИВО %d%%  ·  ПРОБЕГ %.1f км" % [roundi(main.engine.rpm * 6000.0), roundi(main.fuel), main.odometer_km], 15, Color(0.78, 0.85, 0.9), true)
 	_text(Vector2(16.0 * s, 122.0 * s), "Очки: %d   Остановок: %d   ДТП: %d" % [main.score, main.stops, main.career.incidents], 18)
 	var game_seconds: int = int(main.world.time_of_day)
 	var clock_text := "%02d:%02d" % [int(game_seconds / 3600.0), int(fposmod(game_seconds / 60.0, 60.0))]

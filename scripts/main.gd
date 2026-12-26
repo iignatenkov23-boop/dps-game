@@ -671,6 +671,7 @@ func _test() -> void:
 	var x0 := car.position.x
 	_run(2.5, {"gas": true})
 	_check("car accelerates", speed > 10.0 and car.position.x > x0 + 8.0)
+	_check("fuel and odometer update while driving", fuel < 100.0 and odometer_km > 0.0)
 	_run(3.0, {"brake": true}, func(): return speed < 0.5)
 	_check("car brakes", speed < 0.5)
 	var y0 := yaw
