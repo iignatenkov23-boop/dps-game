@@ -23,6 +23,7 @@ var camera_drag := false
 var _touch_camera_index := -1
 
 var weather_index := 0
+var _weather_tick := 105.0
 const WEATHER_NAMES := ["ЯСНО", "ДОЖДЬ", "ТУМАН", "СНЕГ"]
 
 var yaw := PI * 0.5
@@ -136,7 +137,7 @@ func _on_hud(id: String) -> void:
 		"weather":
 			weather_index = (weather_index + 1) % WEATHER_NAMES.size()
 			world.set_weather(["clear", "rain", "fog", "snow"][weather_index])
-			traffic.wet = weather_index == 1
+			traffic.wet = weather_index == 1 or weather_index == 3
 			hud.say("Погода: " + WEATHER_NAMES[weather_index], 3.0)
 		"action": _action()
 		"exit":
@@ -160,12 +161,11 @@ func start_shift(mode: String) -> void:
 	car.set_damage(health)
 	hud.doc = {}
 	duty.start(mode)
-	var wet: bool = randf() < 0.3 and career.persist
-	weather_index = 1 if wet else 0
-	world.set_weather("rain" if wet else "clear")
-	traffic.wet = wet
-	if wet:
-		hud.say("Идёт дождь: тормозной путь длиннее", 5.0)
+	weather_index = [0, 0, 0, 1, 1, 2, 3][randi() % 7] if career.persist else 0
+	world.set_weather(["clear", "rain", "fog", "snow"][weather_index])
+	traffic.wet = weather_index == 1 or weather_index == 3
+	if weather_index > 0:
+		hud.say("Погода: " + WEATHER_NAMES[weather_index] + ". Учитывайте видимость и сцепление.", 5.0)
 
 func me() -> Vector3:
 	return foot.pos if foot != null and foot.on_foot else car.position
@@ -367,6 +367,14 @@ func _verdict(id: String) -> void:
 	release_car(t)
 
 func step(d: float, inp: Dictionary) -> void:
+	_weather_tick -= d
+	if _weather_tick <= 0.0:
+		_weather_tick = randf_range(95.0, 145.0)
+		if randf() < 0.55:
+			weather_index = (weather_index + randi_range(1, 3)) % WEATHER_NAMES.size()
+			world.set_weather(["clear", "rain", "fog", "snow"][weather_index])
+			traffic.wet = weather_index == 1 or weather_index == 3
+			hud.say("Погода меняется: " + WEATHER_NAMES[weather_index], 5.0)
 	if foot.on_foot:
 		_player(d, {"brake": absf(speed) > 0.3 and speed > 0.0})
 	else:
@@ -424,7 +432,7 @@ func _player(d: float, inp: Dictionary) -> void:
 	if gas:
 		speed += (14.0 if speed < 0.0 else 11.0 * (1.0 - maxf(speed, 0.0) / 62.0)) * d
 	elif brake:
-		speed -= ((10.0 if world.rain else 15.0) if speed > 0.3 else 4.0) * d
+		speed -= ((10.0 if world.rain or world.weather == "snow" else 15.0) if speed > 0.3 else 4.0) * d
 		speed = maxf(speed, -8.0)
 	else:
 		speed = move_toward(speed, 0.0, (1.2 + 0.0012 * speed * speed) * d)
@@ -441,7 +449,7 @@ func _player(d: float, inp: Dictionary) -> void:
 	yaw -= rate * d
 	var fwd := forward()
 	var grip := 1.4 if hand else (4.5 if off_road else 7.5)
-	if world.rain:
+	if world.rain or world.weather == "snow":
 		grip *= 0.6
 	vel = vel.lerp(fwd * speed, 1.0 - exp(-grip * d))
 	var pitch := -0.02 if gas and speed < 25.0 else (0.035 if brake and speed > 1.0 else 0.0)

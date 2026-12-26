@@ -14,6 +14,7 @@ var rain := false
 var _rain: CPUParticles3D
 var _snow: CPUParticles3D
 var weather := "clear"
+var time_of_day := 12.0 * 3600.0
 var _roads: Array[StandardMaterial3D] = []
 var _env: Environment
 var _sun: DirectionalLight3D
@@ -140,6 +141,7 @@ func _environment() -> void:
 
 func set_night(on: bool) -> void:
 	night = on
+	time_of_day = 22.0 * 3600.0 if on else 12.0 * 3600.0
 	_env.sky.sky_material = _sky_night if on else _sky_day
 	_env.background_energy_multiplier = 0.5 if on else 1.0
 	_env.ambient_light_energy = 1.3 if on else 0.9
@@ -404,6 +406,10 @@ func set_rain(on: bool) -> void:
 func set_weather(kind: String) -> void:
 	weather = kind
 	set_rain(kind == "rain")
+	if kind == "snow":
+		for road in _roads:
+			road.roughness = 0.28
+			road.albedo_color = Color(0.62, 0.66, 0.72)
 	if _env != null:
 		_env.fog_enabled = kind == "fog" or night
 		_env.fog_density = 0.014 if kind == "fog" else (0.006 if night else 0.0022)
@@ -436,6 +442,21 @@ func set_weather(kind: String) -> void:
 	elif _snow != null:
 		_snow.emitting = false
 		_snow.visible = false
+
+func _process(d: float) -> void:
+	# Один игровой день занимает около 48 минут реального времени.
+	time_of_day = fposmod(time_of_day + d * 30.0, 86400.0)
+	var should_be_night := time_of_day < 6.0 * 3600.0 or time_of_day >= 20.0 * 3600.0
+	if should_be_night != night:
+		# Сохраняем естественный ход времени при переходе через рассвет/закат.
+		night = should_be_night
+		_env.sky.sky_material = _sky_night if night else _sky_day
+		_env.background_energy_multiplier = 0.5 if night else 1.0
+		_env.ambient_light_energy = 1.3 if night else 0.9
+		_env.fog_light_color = Color(0.48, 0.52, 0.58) if weather == "fog" else (Color(0.05, 0.06, 0.1) if night else Color(0.62, 0.68, 0.76))
+		_env.fog_density = 0.014 if weather == "fog" else (0.006 if night else 0.0022)
+		_env.fog_enabled = weather == "fog" or night
+	_sun.rotation.x = (time_of_day / 86400.0) * TAU - PI * 0.5
 
 func follow_rain(at: Vector3) -> void:
 	if rain and _rain != null:
