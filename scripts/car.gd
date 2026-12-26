@@ -290,38 +290,115 @@ func _police(black: Material) -> void:
 		add_child(t)
 	_police_bar(black, 1.555, -0.3)
 
-func _police_bar(black: Material, y: float, z: float) -> void:
-	_box(Vector3(1.3, 0.05, 0.32), black, Vector3(0, y, z))
-	for side in [-1.0, 1.0]:
-		var col := Color(1.0, 0.03, 0.03) if side > 0 else Color(0.03, 0.15, 1.0)
-		for dz in [0.08, -0.08]:
-			var m := _m(col.darkened(0.55), 0.08, 0.3)
-			m.emission_enabled = true
-			m.emission = col
-			m.emission_energy_multiplier = 0.0
-			_box(Vector3(0.56, 0.12, 0.14), m, Vector3(side * 0.33, y + 0.085, z + dz))
-			var l := OmniLight3D.new()
-			l.position = Vector3(side * 0.5, y + 0.4, z + dz * 4.0)
-			l.light_color = col
-			l.light_energy = 0.0
-			l.omni_range = 13.0
-			add_child(l)
-			lamps.append({"m": m, "l": l, "side": side, "front": dz > 0})
+# Крыша: алюминиевое основание, светодиодные модули с отражателями и линзами,
+# цветные колпаки из поликарбоната, боковые фары и центральная секция с динамиком.
+var bar_lights := []
 
+func _police_bar(black: Material, y: float, z: float) -> void:
+	var bar := Node3D.new()
+	bar.position = Vector3(0, y, z)
+	add_child(bar)
+	var alu := _m(Color(0.55, 0.57, 0.6), 0.35, 0.9)
+	var mirror := _m(Color(0.85, 0.87, 0.9), 0.08, 1.0)
+	var white := _m(Color(0.9, 0.91, 0.93), 0.35)
+	var alley := _m(Color(0.75, 0.78, 0.82), 0.1, 0.6)
+	_box(Vector3(1.34, 0.035, 0.34), black, Vector3(0, 0.0, 0), bar)
+	_box(Vector3(1.3, 0.012, 0.3), alu, Vector3(0, 0.022, 0), bar)
+	for x in [-0.46, 0.46]:
+		_box(Vector3(0.11, 0.08, 0.26), black, Vector3(x, -0.05, 0), bar)
+		_box(Vector3(0.15, 0.016, 0.3), black, Vector3(x, -0.09, 0), bar)
+	# центр: белая секция, решётка динамика СГУ
+	_box(Vector3(0.13, 0.085, 0.31), white, Vector3(0, 0.07, 0), bar)
+	for face in [-1.0, 1.0]:
+		for i in 5:
+			_box(Vector3(0.11, 0.006, 0.008), black, Vector3(0, 0.038 + i * 0.012, face * 0.158), bar)
+		var l := Label3D.new()
+		l.text = "ДПС"
+		l.font_size = 40
+		l.pixel_size = 0.0012
+		l.modulate = Color(0.03, 0.12, 0.55)
+		l.outline_size = 0
+		l.position = Vector3(0, 0.126, face * 0.09)
+		l.rotation = Vector3(-PI * 0.5, 0.0 if face > 0 else PI, 0)
+		bar.add_child(l)
+	for side in [-1.0, 1.0]:
+		var col := Color(1.0, 0.03, 0.03) if side > 0 else Color(0.03, 0.18, 1.0)
+		for front in [true, false]:
+			var face := 1.0 if front else -1.0
+			for idx in 4:
+				var m := _m(col.darkened(0.6), 0.1, 0.3)
+				m.emission_enabled = true
+				m.emission = col
+				m.emission_energy_multiplier = 0.0
+				var seg := Node3D.new()
+				seg.position = Vector3(side * (0.145 + idx * 0.155), 0.065, face * 0.125)
+				if idx == 3:
+					seg.position = Vector3(side * 0.605, 0.065, face * 0.095)
+					seg.rotation.y = side * face * PI * 0.22
+				bar.add_child(seg)
+				# отражатель и рамка модуля
+				_box(Vector3(0.14, 0.06, 0.014), mirror, Vector3(0, 0, -face * 0.012), seg)
+				_box(Vector3(0.146, 0.008, 0.035), black, Vector3(0, 0.034, 0), seg)
+				_box(Vector3(0.146, 0.008, 0.035), black, Vector3(0, -0.034, 0), seg)
+				for led in 4:
+					var x := -0.0495 + led * 0.033
+					_box(Vector3(0.026, 0.034, 0.016), m, Vector3(x, 0, face * 0.004), seg)
+					_box(Vector3(0.004, 0.046, 0.022), mirror, Vector3(x + 0.0165, 0, 0), seg)
+				_merge(seg)
+				lamps.append({"m": m, "side": side, "front": front, "idx": idx})
+			var light := OmniLight3D.new()
+			light.position = Vector3(side * 0.5, 0.35, face * 0.35)
+			light.light_color = col
+			light.light_energy = 0.0
+			light.omni_range = 13.0
+			bar.add_child(light)
+			bar_lights.append({"l": light, "side": side, "front": front})
+		# боковая фара подсветки
+		_box(Vector3(0.03, 0.05, 0.09), alley, Vector3(side * 0.665, 0.06, 0), bar)
+		var dome := _m(Color(col.r, col.g, col.b, 0.16), 0.04, 0.2)
+		dome.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_dome(bar, side * 0.068, side * 0.685, dome)
+	_merge(bar)
+
+# колпак: скруглённый профиль, вытянутый вдоль X, с торцом
+func _dome(bar: Node3D, x0: float, x1: float, m: Material) -> void:
+	var prof := [Vector2(-0.168, 0.02), Vector2(-0.162, 0.085), Vector2(-0.125, 0.115), Vector2(-0.05, 0.128),
+		Vector2(0.05, 0.128), Vector2(0.125, 0.115), Vector2(0.162, 0.085), Vector2(0.168, 0.02)]
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in prof.size() - 1:
+		var a: Vector2 = prof[i]
+		var b: Vector2 = prof[i + 1]
+		_quad(st, Vector3(x0, a.y, a.x), Vector3(x1, a.y, a.x), Vector3(x1, b.y, b.x), Vector3(x0, b.y, b.x))
+		_quad(st, Vector3(x1, a.y, a.x), Vector3(x1, 0.02, 0), Vector3(x1, 0.02, 0), Vector3(x1, b.y, b.x))
+	st.generate_normals()
+	_add(st.commit(), m, Vector3.ZERO, bar)
+
+# режимы: 1 — все, 2 — передние, 3 — задние, 4 — дежурный огонь
 func flash(mode: int) -> void:
 	var t := Time.get_ticks_msec() / 1000.0
-	var strobe := fmod(t * 14.0, 2.0) < 1.0
-	var turn := fmod(t * 2.6, 1.0) < 0.5
+	var strobe := fmod(t * 18.0, 2.0) < 1.0
+	var turn := fmod(t * 2.2, 1.0) < 0.5
+	var pattern := int(t / 2.6) % 3
+	var head := pingpong(t * 16.0, 7.0)
+	var lit := {}
 	for x in lamps:
 		var left: bool = x.side < 0
 		var on := false
-		match mode:
-			1: on = strobe and left == turn
-			2: on = x.front and strobe and left == turn
-			3: on = not x.front and strobe and left == turn
-			4: on = fmod(t, 1.0) < 0.15
-		x.m.emission_energy_multiplier = 5.0 if on else 0.0
-		x.l.light_energy = 4.0 if on else 0.0
+		if mode == 4:
+			on = x.idx == 3 and fmod(t, 1.0) < 0.15
+		elif mode == 1 or (mode == 2 and x.front) or (mode == 3 and not x.front):
+			match pattern:
+				0: on = strobe and left == turn
+				1:
+					var g: float = 3.0 - x.idx if left else 4.0 + x.idx
+					on = absf(g - head) <= 1.0
+				2: on = strobe and ((not left) == x.front) == turn
+		x.m.emission_energy_multiplier = 6.0 if on else 0.0
+		if on:
+			lit[[x.side, x.front]] = true
+	for x in bar_lights:
+		x.l.light_energy = 3.5 if lit.has([x.side, x.front]) else 0.0
 
 func animate(speed: float, steer: float, braking: bool, night: bool, d: float) -> void:
 	for w in wheels:

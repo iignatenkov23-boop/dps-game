@@ -146,7 +146,7 @@ func start_shift(mode: String) -> void:
 	car.set_damage(health)
 	hud.doc = {}
 	duty.start(mode)
-	var wet := randf() < 0.3 and career.persist
+	var wet: bool = randf() < 0.3 and career.persist
 	world.set_rain(wet)
 	traffic.wet = wet
 	if wet:
@@ -833,6 +833,11 @@ func _shots(prefix: String) -> void:
 	cam.look_at(car.position + Vector3(0, 0.8, 0))
 	await wait.call(4)
 	_snap(prefix + "car.png")
+	cam.position = car.position + Vector3(1.3, 2.45, 1.6)
+	cam.look_at(car.position + Vector3(0, 1.5, -0.25))
+	car.flash(1)
+	await wait.call(3)
+	_snap(prefix + "bar.png")
 	get_tree().quit()
 
 func _snap(path: String) -> void:
