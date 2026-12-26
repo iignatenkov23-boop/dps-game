@@ -95,7 +95,7 @@ jobs:
           if grep -E "SCRIPT ERROR|Parse Error|^ERROR:|^FAIL" out/import.log out/export.log out/test.log; then exit 1; fi
           grep -q "^OK   traffic stays" out/test.log
       - name: Screenshot
-        if: always()
+        if: success()
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri mesa-vulkan-drivers >/dev/null
           mkdir -p out
