@@ -39,6 +39,25 @@ func _on_path(c: Vector3, s: float) -> Vector3:
 		2: return c + Vector3(-t, 0, HALF)
 	return c + Vector3(-HALF, 0, -t)
 
+
+func _crossing_clear(at: Vector3) -> bool:
+	var patrol_delta: Vector3 = at - main.car.position
+	var patrol_forward: Vector3 = main.forward()
+	var patrol_lateral := absf(patrol_delta.dot(Vector3(patrol_forward.z, 0, -patrol_forward.x)))
+	var patrol_ahead := patrol_delta.dot(patrol_forward)
+	if patrol_ahead > -3.0 and patrol_ahead < 26.0 and patrol_lateral < 4.2 and absf(main.speed) > 1.0:
+		return false
+	for c in main.traffic.cars:
+		if c.mode == "crashed" or c.speed < 1.0:
+			continue
+		var delta: Vector3 = at - c.node.position
+		var ahead: float = delta.dot(c.dir)
+		var lateral := absf(delta.dot(main.traffic.right_of(c.dir)))
+		if ahead > -2.0 and ahead < 28.0 and lateral < 4.0:
+			return false
+	return true
+
+
 func _begin_crossing(p: Dictionary, side: int, at: Vector3) -> bool:
 	var next_c: Vector3 = p.c
 	var next_s := 0.0
@@ -65,11 +84,8 @@ func _begin_crossing(p: Dictionary, side: int, at: Vector3) -> bool:
 		return false
 	var destination := at + direction * (80.0 - HALF * 2.0)
 	var midpoint := (at + destination) * 0.5
-	if midpoint.distance_to(main.car.position) < 18.0:
+	if not _crossing_clear(midpoint):
 		return false
-	for c in main.traffic.cars:
-		if c.mode != "crashed" and c.node.position.distance_to(midpoint) < 15.0:
-			return false
 	p.cross_from = at
 	p.cross_to = destination
 	p.cross_t = 0.0

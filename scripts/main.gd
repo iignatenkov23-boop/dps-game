@@ -103,6 +103,7 @@ func _ready() -> void:
 	people = People.new()
 	people.main = self
 	add_child(people)
+	traffic.pedestrians = people
 	foot = Foot.new()
 	foot.main = self
 	add_child(foot)

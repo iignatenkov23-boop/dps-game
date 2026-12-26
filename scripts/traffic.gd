@@ -10,6 +10,7 @@ const NAMES := ["Иванов Пётр Сергеевич", "Смирнова А
 	"Соколов Денис Викторович", "Морозова Елена Юрьевна", "Волков Артём Романович", "Лебедева Ольга Николаевна"]
 
 var world: Node3D
+var pedestrians: Node3D
 var cars: Array = []
 var siren_on := false # legacy compatibility
 var emergency_active := false
@@ -140,6 +141,17 @@ func _drive(c: Dictionary, dt: float, player_pos: Vector3) -> void:
 		want = minf(want, 2.0 if emergency_gap < 15.0 else 7.0)
 	elif mode == "drive" and not c.drunk and c.lane > LANE:
 		c.lane = move_toward(c.lane, LANE, dt * 1.2)
+	# Водители заранее сбрасывают скорость перед пешеходом на переходе.
+	if pedestrians != null and mode != "crashed":
+		for pedestrian in pedestrians.list:
+			if not pedestrian.crossing:
+				continue
+			var pedestrian_pos: Vector3 = pedestrian.n.position
+			var to_pedestrian: Vector3 = pedestrian_pos - pos
+			var pedestrian_ahead := to_pedestrian.dot(fwd)
+			var pedestrian_side := absf(to_pedestrian.dot(right_of(fwd)))
+			if pedestrian_ahead > -1.0 and pedestrian_ahead < 16.0 and pedestrian_side < 3.2:
+				want = minf(want, maxf(0.0, (pedestrian_ahead - 2.5) * 1.25))
 	if wet and mode != "flee":
 		want *= 0.85
 	var curve: Array = c.curve
