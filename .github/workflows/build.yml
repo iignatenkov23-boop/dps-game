@@ -92,7 +92,7 @@ jobs:
           test -s build/dps.apk
           timeout 60 godot --headless -s scripts/inspect.gd > out/model.log 2>&1 || true
           timeout 300 godot --headless --audio-driver Dummy -- --test 2>&1 | tee out/test.log
-          if grep -E "SCRIPT ERROR|Parse Error|^FAIL" out/import.log out/export.log out/test.log; then exit 1; fi
+          if grep -E "SCRIPT ERROR|Parse Error|^ERROR:|^FAIL" out/import.log out/export.log out/test.log; then exit 1; fi
           grep -q "^OK   traffic stays" out/test.log
       - name: Screenshot
         if: always()

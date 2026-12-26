@@ -230,7 +230,7 @@ func _buildings() -> void:
 			for side in 4:
 				for slot in 3:
 					var along := (slot - 1) * 17.5
-					var industrial := abs(bx) >= 2 or abs(bz) >= 2
+					var industrial: bool = abs(bx) >= 2 or abs(bz) >= 2
 					var h := 3.2 * _rng.randi_range(2, 7) + 0.6
 					if industrial:
 						h = 3.2 * _rng.randi_range(2, 4) + 0.6
