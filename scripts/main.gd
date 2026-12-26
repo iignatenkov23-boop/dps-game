@@ -867,6 +867,7 @@ func _test() -> void:
 	_check("crash closed", duty.kind == "")
 	_check("ambulance clears after incident", not is_instance_valid(duty.ambulance))
 	_check("accident report saved to shift log", not duty.reports.is_empty() and duty.reports[0].status == "Оформлено" and career.incidents > 0)
+	_check("accident report copied to career archive", not career.incident_log.is_empty() and career.incident_log[0].status == "Оформлено")
 	_check("stolen car call", duty.make_call("stolen") and duty.wanted != null and duty.wanted.stolen)
 	duty.cancel()
 	duty.start("post")

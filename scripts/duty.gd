@@ -193,6 +193,7 @@ func process_scene() -> void:
 	if reports.size() > 20:
 		reports.resize(20)
 	main.career.incidents += 1
+	main.career.record_incident(report)
 	main.dispatch.receive("Начато оформление ДТП. Автомобили: %s." % ", ".join(plates), "ЭКИПАЖ 01")
 	main.hud.say("Оформляем ДТП: схема, объяснения, фиксация обстоятельств…", 8.0)
 	_busy = 8.0
@@ -220,11 +221,15 @@ func step(d: float) -> void:
 		_busy -= d
 		if main.car.position.distance_to(dest) > 16.0:
 			_busy = -1.0
+			if not reports.is_empty():
+				reports[0].status = "Прервано"
+			main.career.update_latest_incident_status("Прервано")
 			main.hud.say("Вы уехали с места ДТП, оформление прервано")
 		elif _busy <= 0.0:
 			main.score += 120
 			if not reports.is_empty():
 				reports[0].status = "Оформлено"
+			main.career.update_latest_incident_status("Оформлено")
 			main.dispatch.receive("ДТП оформлено. Материалы внесены в журнал происшествий.")
 			announce("ДТП оформлено, движение восстановлено.")
 			cancel()
