@@ -392,7 +392,9 @@ func step(d: float, inp: Dictionary) -> void:
 	if _save_t <= 0.0:
 		_save_t = 15.0
 		career.save()
-	traffic.siren_on = siren.tone != "" or siren.horn
+	var audible_signal: bool = siren.tone != "" or siren.horn or siren.manual_held
+	traffic.siren_on = audible_signal # legacy compatibility
+	traffic.emergency_active = light_mode > 0 and audible_signal
 	traffic.player_dir = forward()
 	traffic.step(d, car.position)
 	duty.step(d)
@@ -782,12 +784,14 @@ func _test() -> void:
 	panel.visible = true
 	siren.tone = "WAIL"
 	traffic.siren_on = true
+	traffic.emergency_active = true
 	traffic.player_dir = c.dir
 	for i in 45:
 		traffic.step(1.0 / 30.0, car.position)
 	_check("traffic yields to the siren (lane %.1f, x %.0f, turning %s)" % [c.lane, c.node.position.x, not c.curve.is_empty()], c.lane > 4.5)
 	siren.tone = ""
 	traffic.siren_on = false
+	traffic.emergency_active = false
 	duty.cancel()
 	foot.force_roll = -1.0
 	var bad := 0
