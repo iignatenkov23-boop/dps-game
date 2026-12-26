@@ -17,6 +17,11 @@ var _feed := 0.0
 var reports: Array[Dictionary] = []
 var ambulance: Node3D
 var ambulance_lights: Array[OmniLight3D] = []
+var backup_unit: Node3D
+var call_accepted := false
+var _backup_timer := -1.0
+var _tow_timer := -1.0
+var _support_ambulance := false
 
 func _ready() -> void:
 	var m := StandardMaterial3D.new()
@@ -37,6 +42,53 @@ func announce(text: String) -> void:
 	main.hud.say("Событие: " + text, 6.0)
 	if main.dispatch != null:
 		main.dispatch.receive(text)
+
+func confirm_current_call() -> void:
+	if kind == "":
+		main.dispatch.acknowledge("Экипаж 01: активных вызовов нет, остаёмся на маршруте.")
+		return
+	call_accepted = true
+	main.dispatch.acknowledge("Экипаж 01 принял вызов: %s. Следуем к месту." % title)
+	main.hud.say("Вызов принят. Следуйте к отмеченному месту.", 4.0)
+
+func request_support(request: String) -> void:
+	match request:
+		"backup":
+			if is_instance_valid(backup_unit) or _backup_timer > 0.0:
+				main.dispatch.receive("Подкрепление уже направлено.", "ДЕЖУРНАЯ ЧАСТЬ")
+				return
+			_backup_timer = 4.0
+			main.dispatch.receive("Запрошено подкрепление к текущему местоположению экипажа.", "ЭКИПАЖ 01")
+			main.hud.say("Подкрепление подтверждено. Ожидайте прибытия.", 4.0)
+		"ambulance":
+			if is_instance_valid(ambulance):
+				main.dispatch.receive("Скорая уже направлена к месту происшествия.")
+			else:
+				_spawn_ambulance(main.me())
+				_support_ambulance = true
+				main.dispatch.receive("Скорая помощь направлена к экипажу.", "ДЕЖУРНАЯ ЧАСТЬ")
+		"tow":
+			if main.health >= 99.0 and main.fuel > 5.0:
+				main.hud.say("Эвакуатор не требуется: автомобиль исправен.", 4.0)
+				return
+			if _tow_timer > 0.0:
+				main.dispatch.receive("Эвакуатор уже в пути.")
+				return
+			_tow_timer = 6.0
+			main.dispatch.receive("Эвакуатор направлен к служебному автомобилю. Ожидайте транспортировку.", "ДЕЖУРНАЯ ЧАСТЬ")
+			main.hud.say("Эвакуатор в пути. Не покидайте автомобиль.", 5.0)
+
+func _spawn_backup() -> void:
+	if is_instance_valid(backup_unit):
+		return
+	backup_unit = Node3D.new()
+	backup_unit.set_script(CarScript)
+	add_child(backup_unit)
+	backup_unit.build(Color(0.88, 0.9, 0.92), true, "А 002 МР 77", "octavia")
+	var rear := -Vector3(sin(main.yaw), 0, cos(main.yaw))
+	backup_unit.position = main.car.position + rear * 9.0 + Vector3(0, 0, 3.2)
+	backup_unit.rotation.y = main.yaw
+	main.dispatch.receive("Подкрепление прибыло. Экипаж 02 на месте.", "ДЕЖУРНАЯ ЧАСТЬ")
 
 func start(m: String) -> void:
 	cancel()
@@ -67,6 +119,13 @@ func cancel() -> void:
 		ambulance.queue_free()
 	ambulance = null
 	ambulance_lights.clear()
+	if is_instance_valid(backup_unit):
+		backup_unit.queue_free()
+	backup_unit = null
+	_backup_timer = -1.0
+	_tow_timer = -1.0
+	_support_ambulance = false
+	call_accepted = false
 	if wanted != null:
 		wanted.stolen = false
 		wanted.armed = false
@@ -217,6 +276,24 @@ func step(d: float) -> void:
 	_beam.visible = dest != null
 	if dest != null:
 		_beam.position = dest + Vector3(0, 22.0, 0)
+	if _backup_timer > 0.0:
+		_backup_timer -= d
+		if _backup_timer <= 0.0:
+			_spawn_backup()
+	if _tow_timer > 0.0:
+		_tow_timer -= d
+		if _tow_timer <= 0.0:
+			main.score -= 50
+			main.speed = 0.0
+			main.vel = Vector3.ZERO
+			main.car.position = main.world.POST + Vector3(0, 0, -4.0)
+			main.yaw = PI * 0.5
+			main.health = 100.0
+			main.fuel = 100.0
+			main.car.set_damage(main.health)
+			main._fuel_warned = false
+			main.dispatch.receive("Служебный автомобиль доставлен на пост. Списано 50 очков.", "ЭВАКУАТОР")
+			main.hud.say("Эвакуатор доставил автомобиль на пост. −50", 5.0)
 	if _busy > 0.0:
 		_busy -= d
 		if main.car.position.distance_to(dest) > 16.0:

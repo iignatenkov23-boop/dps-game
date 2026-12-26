@@ -7,6 +7,7 @@ var persist := true
 var voice_enabled := false
 var history: Array[Dictionary] = []
 var unread := 0
+var accepted_messages := 0
 
 func _ready() -> void:
 	for arg in OS.get_cmdline_user_args():
@@ -45,7 +46,11 @@ func receive(message: String, source := "ДЕЖУРНАЯ ЧАСТЬ") -> void:
 func acknowledge(message: String) -> void:
 	receive(message, "ЭКИПАЖ 01")
 	unread = 0
+	accepted_messages += 1
 	save()
+
+func unread_count() -> int:
+	return unread
 
 func recent_lines(count := 3) -> Array[String]:
 	var result: Array[String] = []

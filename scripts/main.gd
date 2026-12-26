@@ -7,6 +7,7 @@ const Foot := preload("res://scripts/foot.gd")
 const Career := preload("res://scripts/career.gd")
 const Protocol := preload("res://scripts/protocol.gd")
 const Dispatch := preload("res://scripts/dispatch.gd")
+const Inspection := preload("res://scripts/inspection.gd")
 
 var world: Node3D
 var traffic: Node3D
@@ -44,6 +45,7 @@ var _talks := 0
 var _light_tick := 0.0
 var duty: Node3D
 var dispatch: Node
+var inspection
 var people: Node3D
 var foot: Node3D
 var career: Node
@@ -75,6 +77,8 @@ func _ready() -> void:
 	add_child(engine)
 	dispatch = Dispatch.new()
 	add_child(dispatch)
+	inspection = Inspection.new()
+	inspection.main = self
 	cam = Camera3D.new()
 	cam.fov = 62.0
 	cam.far = 600.0
@@ -132,19 +136,48 @@ func _on_hud(id: String) -> void:
 		else:
 			hud.doc.picked[k] = true
 		return
+	if id.begins_with("inspection_"):
+		var result: String = inspection.perform(id.trim_prefix("inspection_"))
+		hud.doc["lines"] = inspection.summary_lines()
+		hud.say(result, 3.5)
+		return
 	match id:
 		"sgu":
 			_layout_panel()
 			panel.visible = not panel.visible and not foot.on_foot
 		"radio":
+			hud.dispatch_open = true
+			dispatch.clear_unread()
+		"radio_back":
+			hud.dispatch_open = false
+		"radio_ack":
+			dispatch.acknowledge("Экипаж 01: сообщения приняты, связь проверена.")
+		"radio_accept":
+			duty.confirm_current_call()
+		"radio_backup":
+			duty.request_support("backup")
+		"radio_ambulance":
+			duty.request_support("ambulance")
+		"radio_tow":
+			duty.request_support("tow")
+		"radio_voice":
 			dispatch.voice_enabled = not dispatch.voice_enabled
 			dispatch.save()
 			hud.say("Голосовая радиосвязь: " + ("включена" if dispatch.voice_enabled else "выключена"), 3.0)
+		"career":
+			hud.career_open = true
+			hud.settings_open = false
+			hud.incidents_open = false
+		"career_back":
+			hud.career_open = false
 		"settings":
 			hud.settings_open = true
+			hud.career_open = false
+			hud.dispatch_open = false
 			hud.incidents_open = false
 		"incidents":
 			hud.incidents_open = true
+			hud.career_open = false
 			hud.settings_open = false
 		"incidents_back":
 			hud.incidents_open = false
@@ -160,13 +193,22 @@ func _on_hud(id: String) -> void:
 		"camera_sensitivity":
 			career.camera_sensitivity = 0.7 if career.camera_sensitivity > 1.2 else (1.0 if career.camera_sensitivity < 0.8 else 1.3)
 			career.save()
+		"control_size":
+			career.touch_scale = 0.85 if career.touch_scale > 1.1 else (1.0 if career.touch_scale < 0.9 else 1.15)
+			career.save()
+		"left_handed":
+			career.left_handed = not career.left_handed
+			career.save()
 		"cam": cam_mode = (cam_mode + 1) % 4
 		"patrol", "post":
 			hud.settings_open = false
+			hud.career_open = false
+			hud.dispatch_open = false
 			hud.incidents_open = false
-			career.shifts += 1
+			career.begin_shift(score, stops)
 			start_shift(id)
 		"menu":
+			career.finish_shift(shift_seconds, score, stops)
 			career.vehicle_fuel = fuel
 			career.odometer_km = odometer_km
 			hud.menu = true
@@ -189,7 +231,14 @@ func _on_hud(id: String) -> void:
 		"fire": foot.fire()
 		"shout": foot.shout()
 		"baton": foot.wave()
-		"protocol": hud.doc.stage = "protocol"
+		"protocol":
+			if hud.doc.stage == "contact":
+				if inspection.ready_to_protocol():
+					hud.doc.stage = "protocol"
+					hud.doc.picked = {}
+					dispatch.receive("Проверка завершена. Материалы переданы на оформление.", "ЭКИПАЖ 01")
+				else:
+					hud.say("Сначала выполните все этапы проверки: контакт, документы, базы, алкотестер и осмотр.", 5.0)
 		"fine", "suspend", "detain", "release": _verdict(id)
 
 func start_shift(mode: String) -> void:
@@ -198,6 +247,7 @@ func start_shift(mode: String) -> void:
 	foot.clear_suspect()
 	if target != null:
 		release_car(target)
+	inspection.finish()
 	health = 100.0
 	car.set_damage(health)
 	hud.doc = {}
@@ -225,7 +275,7 @@ func action_label() -> String:
 		return "ВЫЗВАТЬ ЭВАКУАТОР"
 	if target != null and target.mode == "stopped" and not target.armed:
 		if foot.on_foot and foot.pos.distance_to(target.node.position) < 5.0:
-			return "ПРОВЕРИТЬ ДОКУМЕНТЫ"
+			return "НАЧАТЬ ПРОВЕРКУ"
 		return ""
 	if health < 100.0 and not foot.on_foot and _at_post():
 		return "РЕМОНТ"
@@ -239,7 +289,7 @@ func _action() -> void:
 	match action_label():
 		"ЗАДЕРЖАТЬ": foot.arrest()
 		"ОФОРМИТЬ ДТП": duty.process_scene()
-		"ПРОВЕРИТЬ ДОКУМЕНТЫ": _open_docs()
+		"НАЧАТЬ ПРОВЕРКУ": _open_docs()
 		"РЕМОНТ":
 			health = 100.0
 			car.set_damage(health)
@@ -268,6 +318,7 @@ func punish(text: String, points: int, end_shift := false) -> void:
 	career.xp = maxi(0, career.xp - points)
 	hud.say(text + "  −%d" % points, 7.0)
 	if end_shift:
+		career.finish_shift(shift_seconds, score, stops)
 		hud.menu = true
 		hud.held.clear()
 		panel.visible = false
@@ -278,6 +329,8 @@ func on_pedestrian_hit() -> void:
 
 # водитель возвращается в поток
 func release_car(t: Dictionary) -> void:
+	if inspection != null and inspection.driver == t:
+		inspection.finish()
 	duty.on_verdict(t)
 	for k in ["speeder", "drunk", "fled", "stolen", "armed", "ran_red", "flat"]:
 		t[k] = false
@@ -363,26 +416,15 @@ func _chase(d: float, dist: float) -> void:
 		release_car(target)
 
 func _open_docs() -> void:
-	var t = target
-	var lic := "действительно"
-	if not t.license:
-		lic = "ЛИШЁН ПРАВ" if t.deprived else "НЕ ПОЛУЧАЛ"
-	var base := "плановая проверка"
-	if t.stolen: base = "автомобиль в розыске (угон)"
-	elif t.fled: base = "неподчинение, попытка скрыться"
-	elif t.top > 80: base = "превышение скорости"
-	elif t.ran_red: base = "проезд на красный"
-	hud.doc = {"stage": "check", "picked": {}, "lines": [
-		"Водитель: " + t.name, "Госномер: " + t.plate, "Основание: " + base,
-		"Водительское удостоверение: " + lic,
-		"Полис ОСАГО: " + ("есть" if t.osago else "ОТСУТСТВУЕТ"),
-		"Алкотестер: " + ("0,%02d мг/л — ОПЬЯНЕНИЕ" % randi_range(31, 85) if t.drunk else "0,00 мг/л"),
-		"Радар: максимум %d км/ч (лимит 60)" % t.top,
-		"Светофоры: " + ("проехал на красный" if t.ran_red else "без нарушений")]}
+	if target == null or not foot.on_foot or foot.pos.distance_to(target.node.position) >= 5.0:
+		return
+	inspection.begin(target)
 	panel.visible = false
 	hud.held.clear()
 
 func _verdict(id: String) -> void:
+	if target == null or hud.doc.is_empty() or hud.doc.get("stage", "") != "protocol" or not inspection.ready_to_protocol():
+		return
 	var t = target
 	var need: Array = Protocol.violations(t)
 	var right: String = Protocol.measure(t)
@@ -399,9 +441,11 @@ func _verdict(id: String) -> void:
 	if id == right:
 		pts += 100
 		stops += 1
+		career.correct_verdicts += 1
 		msg = "Решение верное"
 	else:
 		pts -= 50
+		career.wrong_verdicts += 1
 		msg = "Ошибка: следовало %s" % names[right]
 	if bad + missed > 0:
 		var list: Array = []
@@ -410,9 +454,15 @@ func _verdict(id: String) -> void:
 		msg += ". Статьи: " + (", ".join(list) if not list.is_empty() else "нарушений не было")
 	if not picked.is_empty() and id != "release":
 		career.protocols += 1
+	if id == "detain" and id == right:
+		career.detentions += 1
+		career.arrests += 1
+	career.save()
 	score += pts
+	dispatch.receive("Решение по автомобилю %s: %s. Начислено %d очков." % [String(t.plate), names[id], pts], "ЭКИПАЖ 01")
 	hud.say("%s. %s%d" % [msg, "+" if pts >= 0 else "", pts], 7.0)
 	hud.doc = {}
+	inspection.finish()
 	release_car(t)
 
 func step(d: float, inp: Dictionary) -> void:
@@ -563,6 +613,8 @@ func _on_road(p: Vector3) -> bool:
 	return false
 
 func _unhandled_input(event: InputEvent) -> void:
+	if hud.menu or not hud.doc.is_empty() or hud.dispatch_open:
+		return
 	if event is InputEventMouseButton:
 		if event.button_index == MOUSE_BUTTON_RIGHT:
 			camera_drag = event.pressed
@@ -583,7 +635,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.pressed:
 			var view := get_viewport_rect().size
 			# Правая центральная зона экрана зарезервирована для вращения камеры.
-			if event.position.x > view.x * 0.52 and event.position.y > view.y * 0.18 and event.position.y < view.y * 0.68:
+			var camera_zone := event.position.x > view.x * 0.52 if not career.left_handed else event.position.x < view.x * 0.48
+			if camera_zone and event.position.y > view.y * 0.18 and event.position.y < view.y * 0.68:
 				_touch_camera_index = event.index
 		else:
 			if event.index == _touch_camera_index:
@@ -630,7 +683,7 @@ func _camera(d: float) -> void:
 
 func _process(d: float) -> void:
 	d = minf(d, 0.05)
-	if hud.doc.is_empty() and not hud.menu:
+	if hud.doc.is_empty() and not hud.menu and not hud.dispatch_open:
 		var controls: Dictionary = hud.held.duplicate()
 		controls["gas"] = controls.get("gas", false) or Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP)
 		controls["brake"] = controls.get("brake", false) or Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN)
@@ -690,12 +743,32 @@ func _test() -> void:
 	_touch(at, true)
 	_touch(at, false)
 	_check("incident archive returns to menu", not hud.incidents_open)
+	at = hud.rects()["career"].get_center()
+	_touch(at, true)
+	_touch(at, false)
+	_check("career screen opens from menu", hud.career_open and hud.rects().has("career_back"))
+	at = hud.rects()["career_back"].get_center()
+	_touch(at, true)
+	_touch(at, false)
+	_check("career screen returns to menu", not hud.career_open)
 	at = hud.rects()["patrol"].get_center()
 	_touch(at, true)
 	_touch(at, false)
 	_check("touch: menu starts patrol", not hud.menu)
 	_check("patrol car uses dedicated Octavia build", car.kind == "octavia")
 	_check("shift announcement reaches radio log", dispatch.history.size() > 0)
+	at = hud.rects()["radio"].get_center()
+	_touch(at, true)
+	_touch(at, false)
+	_check("radio opens full dispatch screen", hud.dispatch_open and hud.rects().has("radio_accept"))
+	_on_hud("radio_accept")
+	_on_hud("radio_backup")
+	_run(4.5)
+	_check("dispatch sends a backup unit", is_instance_valid(duty.backup_unit))
+	_on_hud("radio_voice")
+	_check("radio voice preference toggles", dispatch.voice_enabled)
+	_on_hud("radio_back")
+	_check("dispatch screen closes", not hud.dispatch_open)
 	world.set_weather("rain")
 	_check("rain toggles wet-road state", world.rain)
 	world.set_weather("clear")
@@ -755,8 +828,15 @@ func _test() -> void:
 		target.top = 90
 		target.ran_red = false
 		_open_docs()
-		_check("documents open", not hud.doc.is_empty())
+		_check("inspection contact screen opens", hud.doc.get("stage", "") == "contact")
+		_on_hud("inspection_greet")
+		_on_hud("inspection_documents")
+		_on_hud("inspection_database")
+		_on_hud("inspection_breath")
+		_on_hud("inspection_vehicle")
+		_check("inspection requires all five stages", inspection.ready_to_protocol())
 		_on_hud("protocol")
+		_check("inspection advances to protocol", hud.doc.get("stage", "") == "protocol")
 		_on_hud("art_12.8")
 		_on_hud("art_12.9.2")
 		var before := score
@@ -841,10 +921,11 @@ func _test() -> void:
 	_check("refuel is offered at post", action_label() == "ЗАПРАВИТЬ")
 	_action()
 	_check("refuel restores full tank", fuel == 100.0)
-	_check("pedestrians walk", people.list.size() == 18)
+	_check("pedestrians walk", people.list.size() == people.COUNT)
 	people.step(0.05)
 	_check("pedestrians stand on the pavement", people.list.all(func(p): return p.n.pose == "down" or absf(p.n.position.y - world.ground_y(p.n.position)) < 0.01))
 	_check("career grows", career.xp > 0 and career.protocols >= 1)
+	_check("career tracks correct inspection decisions", career.correct_verdicts >= 1 and career.wrong_verdicts == 0)
 	_check("officer is a skinned character", foot.officer.avatar != null)
 	_check("officer wears the hi-vis vest", foot.officer.avatar != null and foot.officer.avatar.vest_parts > 0)
 	_check("officer has walk animation", foot.officer.avatar != null and foot.officer.avatar.player.has_animation("walk"))

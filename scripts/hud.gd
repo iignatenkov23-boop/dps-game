@@ -10,6 +10,8 @@ var doc := {}
 var menu := false
 var settings_open := false
 var incidents_open := false
+var career_open := false
+var dispatch_open := false
 var message := ""
 var _msg_t := 0.0
 var _touch := {}
@@ -20,7 +22,9 @@ func _ready() -> void:
 
 func _ui_scale() -> float:
 	var v := get_viewport_rect().size
-	return clampf(minf(v.x / 760.0, v.y / 720.0), 0.65, 1.0)
+	var base := minf(v.x / 760.0, v.y / 720.0)
+	var scale := main.career.touch_scale if main != null and main.career != null else 1.0
+	return clampf(base * scale, 0.58, 1.0)
 
 func say(t: String, sec := 4.0) -> void:
 	message = t
@@ -33,38 +37,74 @@ func rects() -> Dictionary:
 	if menu:
 		var bw := minf(320.0 * s, v.x - 32.0)
 		var bh := 82.0 * s
+		var gap := 10.0 * s
 		if incidents_open:
 			return {"incidents_back": Rect2(cx - bw * 0.5, v.y - 112.0 * s, bw, bh)}
+		if career_open:
+			return {"career_back": Rect2(cx - bw * 0.5, v.y - 112.0 * s, bw, bh)}
 		if settings_open:
-			var top := v.y * 0.28
-			return {"quality": Rect2(cx - bw * 0.5, top, bw, bh),
-				"steering": Rect2(cx - bw * 0.5, top + bh + 10.0 * s, bw, bh),
-				"camera_sensitivity": Rect2(cx - bw * 0.5, top + (bh + 10.0 * s) * 2.0, bw, bh),
-				"settings_back": Rect2(cx - bw * 0.5, top + (bh + 10.0 * s) * 3.0, bw, bh)}
+			var top := v.y * 0.19
+			return {
+				"quality": Rect2(cx - bw * 0.5, top, bw, bh),
+				"steering": Rect2(cx - bw * 0.5, top + (bh + gap) * 1.0, bw, bh),
+				"camera_sensitivity": Rect2(cx - bw * 0.5, top + (bh + gap) * 2.0, bw, bh),
+				"control_size": Rect2(cx - bw * 0.5, top + (bh + gap) * 3.0, bw, bh),
+				"left_handed": Rect2(cx - bw * 0.5, top + (bh + gap) * 4.0, bw, bh),
+				"settings_back": Rect2(cx - bw * 0.5, top + (bh + gap) * 5.0, bw, bh)
+			}
 		if v.x < 700.0:
-			return {"patrol": Rect2(cx - bw * 0.5, v.y * 0.48 - bh, bw, bh),
-				"post": Rect2(cx - bw * 0.5, v.y * 0.48 + 12.0 * s, bw, bh),
-				"settings": Rect2(cx - bw * 0.5, v.y * 0.48 + bh + 24.0 * s, bw, bh),
-				"incidents": Rect2(cx - bw * 0.5, v.y * 0.48 + (bh + 12.0 * s) * 2.0, bw, bh)}
-		return {"patrol": Rect2(cx - bw - 8.0 * s, v.y * 0.5 - bh * 0.5, bw, bh),
-			"post": Rect2(cx + 8.0 * s, v.y * 0.5 - bh * 0.5, bw, bh),
-			"settings": Rect2(cx - bw * 0.5, v.y * 0.5 + bh * 0.5 + 18.0 * s, bw, bh),
-			"incidents": Rect2(cx - bw * 0.5, v.y * 0.5 + bh * 0.5 + 108.0 * s, bw, bh)}
+			var top := v.y * 0.48 - bh
+			return {
+				"patrol": Rect2(cx - bw * 0.5, top, bw, bh),
+				"post": Rect2(cx - bw * 0.5, top + bh + gap, bw, bh),
+				"settings": Rect2(cx - bw * 0.5, top + (bh + gap) * 2.0, bw, bh),
+				"career": Rect2(cx - bw * 0.5, top + (bh + gap) * 3.0, bw, bh),
+				"incidents": Rect2(cx - bw * 0.5, top + (bh + gap) * 4.0, bw, bh)
+			}
+		var base_y := v.y * 0.5 - bh * 0.5
+		return {
+			"patrol": Rect2(cx - bw - 8.0 * s, base_y, bw, bh),
+			"post": Rect2(cx + 8.0 * s, base_y, bw, bh),
+			"settings": Rect2(cx - bw * 0.5, base_y + bh + 12.0 * s, bw, bh),
+			"career": Rect2(cx - bw * 0.5, base_y + (bh + gap) * 2.0, bw, bh),
+			"incidents": Rect2(cx - bw * 0.5, base_y + (bh + gap) * 3.0, bw, bh)
+		}
+	if dispatch_open:
+		var bw := (v.x - 40.0 * s) * 0.5
+		var bh := 52.0 * s
+		var gap := 8.0 * s
+		var x1 := 14.0 * s
+		var x2 := x1 + bw + 12.0 * s
+		var top := v.y - (bh + gap) * 4.0 - 12.0 * s
+		return {
+			"radio_ack": Rect2(x1, top, bw, bh), "radio_accept": Rect2(x2, top, bw, bh),
+			"radio_backup": Rect2(x1, top + bh + gap, bw, bh), "radio_ambulance": Rect2(x2, top + bh + gap, bw, bh),
+			"radio_tow": Rect2(x1, top + (bh + gap) * 2.0, bw, bh), "radio_voice": Rect2(x2, top + (bh + gap) * 2.0, bw, bh),
+			"radio_back": Rect2(cx - bw * 0.5, top + (bh + gap) * 3.0, bw, bh)
+		}
 	if not doc.is_empty():
-		if doc.stage == "check":
-			var bw := minf(290.0 * s, (v.x - 36.0 * s) * 0.5)
-			return {"protocol": Rect2(cx - bw - 4.0 * s, v.y - 78.0 * s, bw, 58.0 * s),
-				"release": Rect2(cx + 4.0 * s, v.y - 78.0 * s, bw, 58.0 * s)}
+		if doc.stage == "contact":
+			var bw := (v.x - 40.0 * s) * 0.5
+			var bh := 46.0 * s
+			var gap := 7.0 * s
+			var x1 := 14.0 * s
+			var x2 := x1 + bw + 12.0 * s
+			var top := v.y - (bh + gap) * 4.0 - 10.0 * s
+			return {
+				"inspection_greet": Rect2(x1, top, bw, bh), "inspection_documents": Rect2(x2, top, bw, bh),
+				"inspection_database": Rect2(x1, top + bh + gap, bw, bh), "inspection_breath": Rect2(x2, top + bh + gap, bw, bh),
+				"inspection_vehicle": Rect2(x1, top + (bh + gap) * 2.0, bw, bh),
+				"protocol": Rect2(x2, top + (bh + gap) * 2.0, bw, bh),
+				"inspection_cancel": Rect2(cx - bw * 0.5, top + (bh + gap) * 3.0, bw, bh)
+			}
 		var d := {}
 		var i := 0
-		if v.x < 700.0:
-			for k in Protocol.ARTICLES:
+		for k in Protocol.ARTICLES:
+			if v.x < 700.0:
 				d["art_" + k] = Rect2(14.0 * s, 176.0 * s + i * 48.0 * s, v.x - 28.0 * s, 43.0 * s)
-				i += 1
-		else:
-			for k in Protocol.ARTICLES:
+			else:
 				d["art_" + k] = Rect2(cx - 420.0 * s + (i % 2) * 425.0 * s, 180.0 * s + (i / 2) * 84.0 * s, 415.0 * s, 76.0 * s)
-				i += 1
+			i += 1
 		var ids := ["fine", "suspend", "detain", "release"]
 		for n in 4:
 			if v.x < 700.0:
@@ -82,6 +122,11 @@ func rects() -> Dictionary:
 	var right_x := left_x + bw + 8.0 * s
 	var brake_x := v.x - 2.0 * bw - 24.0 * s
 	var gas_x := v.x - bw - 16.0 * s
+	if main.career.left_handed:
+		left_x = v.x - bw - 16.0 * s
+		right_x = left_x - bw - 8.0 * s
+		brake_x = 16.0 * s
+		gas_x = bw + 24.0 * s
 	var r := {
 		"left": Rect2(left_x, v.y - bh - 16.0 * s, bw, bh),
 		"right": Rect2(right_x, v.y - bh - 16.0 * s, bw, bh),
@@ -109,7 +154,6 @@ func rects() -> Dictionary:
 	if main.action_label() != "":
 		r["action"] = Rect2(cx - minf(170.0 * s, v.x * 0.42), v.y - 126.0 * s, minf(340.0 * s, v.x * 0.84), 76.0 * s)
 	return r
-
 func _input(e: InputEvent) -> void:
 	if e is InputEventScreenTouch:
 		if e.pressed:
@@ -144,13 +188,19 @@ func _draw() -> void:
 	var s := _ui_scale()
 	var foot: Node = main.foot
 	var labels := {"left": "◀", "right": "▶", "brake": "ТОРМОЗ", "gas": "ГАЗ", "sgu": "СГУ", "cam": "КАМЕРА",
-		"night": "ДЕНЬ/НОЧЬ", "weather": "ПОГОДА", "hand": "РУЧНИК", "menu": "МЕНЮ", "radio": "РАЦИЯ", "patrol": "ПАТРУЛЬ", "post": "СТАЦ. ПОСТ", "settings": "НАСТРОЙКИ", "settings_back": "НАЗАД", "incidents": "АРХИВ ДТП", "incidents_back": "НАЗАД", "action": main.action_label(), "fine": "ВЫПИСАТЬ", "detain": "ЗАДЕРЖАТЬ", "release": "ОТПУСТИТЬ",
-		"suspend": "ОТСТРАНИТЬ", "protocol": "ПРОТОКОЛ", "exit": "СЕСТЬ" if foot.on_foot else "ВЫЙТИ",
-		"weapon": "КОБУРА" if foot.drawn else "ОРУЖИЕ", "fire": "ОГОНЬ %d" % foot.ammo, "shout": "КРИК", "baton": "ЖЕЗЛ"}
+		"night": "ДЕНЬ/НОЧЬ", "weather": "ПОГОДА", "hand": "РУЧНИК", "menu": "МЕНЮ", "radio": "РАЦИЯ %d" % main.dispatch.unread, "patrol": "ПАТРУЛЬ", "post": "СТАЦ. ПОСТ", "settings": "НАСТРОЙКИ", "settings_back": "НАЗАД", "incidents": "АРХИВ ДТП", "incidents_back": "НАЗАД", "career": "КАРЬЕРА", "career_back": "НАЗАД", "action": main.action_label(), "fine": "ВЫПИСАТЬ", "detain": "ЗАДЕРЖАТЬ", "release": "ОТПУСТИТЬ",
+		"suspend": "ОТСТРАНИТЬ", "protocol": "К МАТЕРИАЛАМ", "exit": "СЕСТЬ" if foot.on_foot else "ВЫЙТИ",
+		"weapon": "КОБУРА" if foot.drawn else "ОРУЖИЕ", "fire": "ОГОНЬ %d" % foot.ammo, "shout": "КРИК", "baton": "ЖЕЗЛ",
+		"inspection_greet": "ПРЕДСТАВИТЬСЯ", "inspection_documents": "ДОКУМЕНТЫ", "inspection_database": "ПРОВЕРИТЬ БАЗЫ",
+		"inspection_breath": "АЛКОТЕСТЕР", "inspection_vehicle": "ОСМОТР АВТО", "inspection_cancel": "ЗАВЕРШИТЬ",
+		"radio_ack": "ОТМЕТИТЬ", "radio_accept": "ПРИНЯТЬ ВЫЗОВ", "radio_backup": "ПОДКРЕПЛЕНИЕ",
+		"radio_ambulance": "СКОРАЯ", "radio_tow": "ЭВАКУАТОР", "radio_voice": "ГОЛОС: %s" % ("ВКЛ" if main.dispatch.voice_enabled else "ВЫКЛ"), "radio_back": "ЗАКРЫТЬ"}
 	var quality_names := ["НИЗКАЯ", "СРЕДНЯЯ", "ВЫСОКАЯ"]
 	labels["quality"] = "ГРАФИКА: " + quality_names[main.career.graphics_quality]
 	labels["steering"] = "РУЛЬ: %.1fx" % main.career.steering_sensitivity
 	labels["camera_sensitivity"] = "КАМЕРА: %.1fx" % main.career.camera_sensitivity
+	labels["control_size"] = "РАЗМЕР КНОПОК: %.0f%%" % (main.career.touch_scale * 100.0)
+	labels["left_handed"] = "РАСКЛАДКА: " + ("ЛЕВОША" if main.career.left_handed else "ПРАВОША")
 	if foot.on_foot:
 		labels.merge({"gas": "ВПЕРЁД", "brake": "НАЗАД", "hand": "БЕГ"}, true)
 	for k in Protocol.ARTICLES:
@@ -168,6 +218,19 @@ func _draw() -> void:
 					var item: Dictionary = log[i]
 					var line := "%s · %s · %s" % [String(item.get("time", "--:--")), String(item.get("status", "Не оформлено")), String(item.get("weather", "погода неизвестна"))]
 					_text(Vector2(v.x * 0.5, v.y * 0.5 - 5.0 * s + i * 31.0 * s), line, 16, Color(0.85, 0.9, 0.96), true)
+		elif career_open:
+			_text(Vector2(v.x * 0.5, v.y * 0.5 - 92.0 * s), "КАРЬЕРА ИНСПЕКТОРА", 30, Color(0.7, 0.8, 1.0), true)
+			_text(Vector2(v.x * 0.5, v.y * 0.5 - 52.0 * s), main.career.rank(), 24, Color.WHITE, true)
+			_text(Vector2(v.x * 0.5, v.y * 0.5 - 18.0 * s), "Опыт: %d / %d" % [main.career.xp, main.career.next_rank_xp()], 18, Color(0.8, 0.88, 0.96), true)
+			var bar := Rect2(v.x * 0.2, v.y * 0.5 + 2.0 * s, v.x * 0.6, 12.0 * s)
+			draw_rect(bar, Color(0.1, 0.15, 0.2, 0.9))
+			draw_rect(Rect2(bar.position, Vector2(bar.size.x * main.career.rank_progress(), bar.size.y)), Color(0.2, 0.7, 0.48, 0.95))
+			_text(Vector2(v.x * 0.5, v.y * 0.5 + 48.0 * s), "Смены: %d начато / %d завершено · Время службы: %d ч" % [main.career.shifts, main.career.completed_shifts, int(main.career.total_duty_seconds / 3600.0)], 16, Color(0.85, 0.9, 0.96), true)
+			_text(Vector2(v.x * 0.5, v.y * 0.5 + 78.0 * s), "Протоколы: %d · Верные решения: %d · Ошибки: %d" % [main.career.protocols, main.career.correct_verdicts, main.career.wrong_verdicts], 15, Color(0.8, 0.86, 0.92), true)
+			_text(Vector2(v.x * 0.5, v.y * 0.5 + 108.0 * s), "Задержания: %d · ДТП: %d · Лучший результат смены: %d" % [main.career.arrests + main.career.detentions, main.career.incidents, main.career.best_shift_score], 15, Color(0.8, 0.86, 0.92), true)
+			for i in mini(3, main.career.shift_history.size()):
+				var entry: Dictionary = main.career.shift_history[i]
+				_text(Vector2(v.x * 0.5, v.y * 0.5 + 148.0 * s + i * 25.0 * s), "%s · %s · %d очк. · %d остановок" % [String(entry.get("date", "")), String(entry.get("rank", "")), int(entry.get("score", 0)), int(entry.get("stops", 0))], 14, Color(0.75, 0.83, 0.9), true)
 		elif settings_open:
 			_text(Vector2(v.x * 0.5, v.y * 0.5 - 55.0 * s), "НАСТРОЙКИ", 30, Color(0.7, 0.8, 1.0), true)
 		else:
@@ -177,17 +240,35 @@ func _draw() -> void:
 			_text(Vector2(v.x * 0.5, v.y * 0.5 + 105.0 * s), "Свободный патруль по городу", 22, Color.WHITE, true)
 			_text(Vector2(v.x * 0.5, v.y * 0.5 + 136.0 * s), "Пост ДПС: контроль потока и остановка нарушителей", 19, Color.WHITE, true)
 			_text(Vector2(v.x * 0.5, v.y - 10.0 * s), "Модель авто: E. Chadwick, CC BY 4.0 · Персонажи: Microsoft Rocketbox, MIT", 13, Color(1, 1, 1, 0.6), true)
+	if dispatch_open:
+		draw_rect(Rect2(8.0 * s, 72.0 * s, v.x - 16.0 * s, v.y - 80.0 * s), Color(0.025, 0.055, 0.07, 0.97))
+		_text(Vector2(v.x * 0.5, 108.0 * s), "ДЕЖУРНАЯ ЧАСТЬ · РАДИОЖУРНАЛ", 24, Color(0.55, 0.95, 0.78), true)
+		_text(Vector2(22.0 * s, 142.0 * s), "Непрочитано: %d · Активный вызов: %s" % [main.dispatch.unread, main.duty.title if main.duty.kind != "" else "нет"], 15, Color(0.8, 0.88, 0.92))
+		var lines: Array[String] = main.dispatch.recent_lines(8)
+		if lines.is_empty():
+			_text(Vector2(v.x * 0.5, 205.0 * s), "Сообщений пока нет", 18, Color.WHITE, true)
+		else:
+			for i in lines.size():
+				var line := lines[i]
+				if line.length() > 72:
+					line = line.substr(0, 69) + "..."
+				_text(Vector2(22.0 * s, 184.0 * s + i * 28.0 * s), line, 14, Color(0.9, 0.94, 0.92))
 	if not doc.is_empty():
 		var panel_w := v.x - 24.0 * s
 		var panel_h := v.y - 100.0 * s
 		draw_rect(Rect2(12.0 * s, 48.0 * s, panel_w, panel_h), Color(0.05, 0.07, 0.11, 0.97))
-		if doc.stage == "check":
-			var y := 110.0 * s
+		if doc.stage == "contact":
+			_text(Vector2(v.x * 0.5, 88.0 * s), "ПРОВЕРКА ВОДИТЕЛЯ", 24, Color(0.55, 0.95, 0.78), true)
+			var y := 126.0 * s
 			for line in doc.lines:
-				_text(Vector2(24.0 * s, y), line, 22)
-				y += 43.0 * s
+				_text(Vector2(22.0 * s, y), String(line), 16, Color(0.9, 0.94, 0.92))
+				y += 27.0 * s
 		else:
-			_text(Vector2(v.x * 0.5, 86.0 * s), "ПРОТОКОЛ: ОТМЕТЬТЕ НАРУШЕНИЯ", 24, Color.WHITE, true)
+			_text(Vector2(v.x * 0.5, 86.0 * s), "ПРОТОКОЛ: ОТМЕТЬТЕ НАРУШЕНИЯ", 22, Color.WHITE, true)
+			var brief_y := 118.0 * s
+			for line in main.inspection.summary_lines().slice(0, 5):
+				_text(Vector2(20.0 * s, brief_y), String(line), 14, Color(0.8, 0.88, 0.92))
+				brief_y += 23.0 * s
 	var rs := rects()
 	for k in rs:
 		var r: Rect2 = rs[k]
@@ -204,7 +285,7 @@ func _draw() -> void:
 		_text(r.get_center() + Vector2(0, sz * 0.34 * s), labels[k], sz, Color.WHITE, true)
 	if message != "":
 		_text(Vector2(v.x * 0.5, 145.0 * s), message, 22, Color(1.0, 0.9, 0.4), true)
-	if menu or not doc.is_empty():
+	if menu or dispatch_open or not doc.is_empty():
 		return
 	_text(Vector2(16.0 * s, 92.0 * s), "%s · машина %d%%" % [main.career.rank(), roundi(main.health)], 17, Color(1.0, 0.5, 0.4) if main.health < 50.0 else Color.WHITE)
 	if foot.drawn:
