@@ -12,6 +12,7 @@ var _busy := -1.0
 var _crashed: Array = []
 var _beam: MeshInstance3D
 var _feed := 0.0
+var reports: Array[Dictionary] = []
 
 func _ready() -> void:
 	var m := StandardMaterial3D.new()
@@ -115,8 +116,26 @@ func can_process_scene() -> bool:
 	return kind == "crash" and _busy < 0.0 and dest != null and main.car.position.distance_to(dest) < 14.0 and absf(main.speed) < 1.0
 
 func process_scene() -> void:
+	if kind != "crash" or _busy >= 0.0 or dest == null:
+		return
+	var plates: Array[String] = []
+	for c in _crashed:
+		plates.append(String(c.plate))
+	var report := {
+		"time": Time.get_time_string_from_system(),
+		"weather": String(main.world.weather),
+		"location": Vector2i(roundi(dest.x), roundi(dest.z)),
+		"vehicles": plates,
+		"officer_rank": main.career.rank(),
+		"status": "Оформляется"
+	}
+	reports.push_front(report)
+	if reports.size() > 20:
+		reports.resize(20)
+	main.career.incidents += 1
+	main.dispatch.receive("Начато оформление ДТП. Автомобили: %s." % ", ".join(plates), "ЭКИПАЖ 01")
+	main.hud.say("Оформляем ДТП: схема, объяснения, фиксация обстоятельств…", 8.0)
 	_busy = 8.0
-	main.hud.say("Оформляем ДТП: схема, объяснения, фотографии…", 8.0)
 
 func on_verdict(t: Dictionary) -> void:
 	if t == wanted:
@@ -141,7 +160,10 @@ func step(d: float) -> void:
 			main.hud.say("Вы уехали с места ДТП, оформление прервано")
 		elif _busy <= 0.0:
 			main.score += 120
-			announce("ДТП оформлено, движение восстановлено.")
+			if not reports.is_empty():
+			reports[0].status = "Оформлено"
+			main.dispatch.receive("ДТП оформлено. Материалы внесены в журнал происшествий.")
+		announce("ДТП оформлено, движение восстановлено.")
 			cancel()
 	if wanted != null:
 		dest = wanted.node.position
