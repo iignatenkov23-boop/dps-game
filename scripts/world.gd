@@ -226,6 +226,8 @@ func _buildings() -> void:
 						w = 12.0
 						off.x = (slot - 1) * 15.0
 					off = off.rotated(Vector3.UP, side * PI * 0.5)
+					if industrial:
+						w = 19.0
 					var size := Vector3(w, h, 10.0) if side % 2 == 0 else Vector3(10.0, h, w)
 					var p := c + off + Vector3(0, h * 0.5, 0)
 					var r := Rect2(p.x - size.x * 0.5, p.z - size.z * 0.5, size.x, size.z)
