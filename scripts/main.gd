@@ -696,7 +696,8 @@ func _process(d: float) -> void:
 		controls["right"] = controls.get("right", false) or Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT)
 		controls["hand"] = controls.get("hand", false) or Input.is_key_pressed(KEY_SPACE)
 		step(d, controls)
-	car.flash(light_mode)
+	if is_instance_valid(car) and car.has_method("flash"):
+		car.flash(light_mode)
 	_camera(d)
 	world.follow_rain(cam.position)
 	_light_tick -= d
