@@ -10,6 +10,8 @@ var protocols := 0
 var arrests := 0
 var shifts := 0
 var incidents := 0
+var vehicle_fuel := 100.0
+var odometer_km := 0.0
 var persist := true
 
 func _ready() -> void:
@@ -20,6 +22,8 @@ func _ready() -> void:
 		arrests = int(c.get_value("career", "arrests", 0))
 		shifts = int(c.get_value("career", "shifts", 0))
 		incidents = int(c.get_value("career", "incidents", 0))
+		vehicle_fuel = float(c.get_value("vehicle", "fuel", 100.0))
+		odometer_km = float(c.get_value("vehicle", "odometer_km", 0.0))
 
 func save() -> void:
 	if not persist:
@@ -30,6 +34,8 @@ func save() -> void:
 	c.set_value("career", "arrests", arrests)
 	c.set_value("career", "shifts", shifts)
 	c.set_value("career", "incidents", incidents)
+	c.set_value("vehicle", "fuel", vehicle_fuel)
+	c.set_value("vehicle", "odometer_km", odometer_km)
 	c.save(PATH)
 
 func rank_index() -> int:

@@ -98,6 +98,8 @@ func _ready() -> void:
 		if a.begins_with("--shot=") or a == "--test":
 			career.persist = false
 	add_child(career)
+	fuel = career.vehicle_fuel
+	odometer_km = career.odometer_km
 	people = People.new()
 	people.main = self
 	add_child(people)
@@ -140,6 +142,8 @@ func _on_hud(id: String) -> void:
 			career.shifts += 1
 			start_shift(id)
 		"menu":
+			career.vehicle_fuel = fuel
+			career.odometer_km = odometer_km
 			hud.menu = true
 			hud.held.clear()
 			panel.visible = false
@@ -192,7 +196,7 @@ func action_label() -> String:
 		return "ЗАДЕРЖАТЬ"
 	if duty.can_process_scene():
 		return "ОФОРМИТЬ ДТП"
-	if health <= 0.0 and not foot.on_foot:
+	if (health <= 0.0 or fuel <= 0.0) and not foot.on_foot:
 		return "ВЫЗВАТЬ ЭВАКУАТОР"
 	if target != null and target.mode == "stopped" and not target.armed:
 		if foot.on_foot and foot.pos.distance_to(target.node.position) < 5.0:
@@ -222,6 +226,8 @@ func _action() -> void:
 		"ВЫЗВАТЬ ЭВАКУАТОР":
 			score -= 50
 			health = 100.0
+			fuel = 100.0
+			_fuel_warned = false
 			car.set_damage(health)
 			car.position = Vector3(46.0, 0, 6.2)
 			yaw = PI * 0.5
@@ -410,6 +416,8 @@ func step(d: float, inp: Dictionary) -> void:
 	_save_t -= d
 	if _save_t <= 0.0:
 		_save_t = 15.0
+		career.vehicle_fuel = fuel
+		career.odometer_km = odometer_km
 		career.save()
 	var audible_signal: bool = siren.tone != "" or siren.horn or siren.manual_held
 	traffic.siren_on = audible_signal # legacy compatibility
