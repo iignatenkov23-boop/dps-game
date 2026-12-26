@@ -79,10 +79,7 @@ func _ready() -> void:
 	add_child(dispatch)
 	inspection = Inspection.new()
 	inspection.main = self
-	cam = Camera3D.new()
-	cam.fov = 62.0
-	cam.far = 600.0
-	add_child(cam)
+	_ensure_camera()
 	var layer := CanvasLayer.new()
 	add_child(layer)
 	hud = load("res://scripts/hud.gd").new()
@@ -655,7 +652,23 @@ func _unhandled_input(event: InputEvent) -> void:
 		camera_distance = clampf(camera_distance / maxf(event.factor, 0.1), 3.5, 13.0)
 		get_viewport().set_input_as_handled()
 
+
+func _ensure_camera() -> bool:
+	if is_instance_valid(cam) and not cam.is_queued_for_deletion():
+		if cam.get_parent() == null:
+			add_child(cam)
+		return cam.is_inside_tree()
+	cam = Camera3D.new()
+	cam.name = "GameplayCamera"
+	cam.fov = 62.0
+	cam.far = 600.0
+	add_child(cam)
+	cam.current = true
+	return is_instance_valid(cam) and cam.is_inside_tree()
+
 func _camera(d: float) -> void:
+	if not _ensure_camera() or not is_instance_valid(car):
+		return
 	var fwd := forward()
 	if foot != null and foot.on_foot:
 		var f: Vector3 = foot.forward()
@@ -698,12 +711,14 @@ func _process(d: float) -> void:
 		step(d, controls)
 	if is_instance_valid(car) and car.has_method("flash"):
 		car.flash(light_mode)
-	_camera(d)
-	world.follow_rain(cam.position)
-	_light_tick -= d
-	if _light_tick <= 0.0:
-		_light_tick = 0.4
-		world.update_lights(car.position)
+	if is_instance_valid(world):
+		if _ensure_camera():
+			_camera(d)
+			world.follow_rain(cam.position)
+		_light_tick -= d
+		if _light_tick <= 0.0 and is_instance_valid(car):
+			_light_tick = 0.4
+			world.update_lights(car.position)
 
 # ---------- проверки на сервере сборки ----------
 func _check(name: String, ok: bool) -> void:
