@@ -104,6 +104,7 @@ func _ready() -> void:
 	_ground()
 	_buildings()
 	_street()
+	_crosswalks()
 	_post()
 	set_night(false)
 
@@ -310,6 +311,22 @@ func _street() -> void:
 	leaf.uv1_scale = Vector3(3, 2, 1)
 	leaf.roughness = 0.95
 	_multi(lm, leaf, leaves)
+
+func _crosswalks() -> void:
+	var paint := mat(Color(0.9, 0.91, 0.88), 0.92)
+	# Зебры на середине кварталов, где пешеходы переходят поперечные улицы.
+	for gx in range(-HALF, HALF + 1):
+		for seg in range(-HALF, HALF):
+			var z := (seg + 0.5) * BLOCK
+			for stripe in range(-3, 4):
+				box(Vector3(ROAD - 1.0, 0.035, 0.52), paint,
+					Vector3(gx * BLOCK, 0.105, z + stripe * 1.65))
+	for gz in range(-HALF, HALF + 1):
+		for seg in range(-HALF, HALF):
+			var x := (seg + 0.5) * BLOCK
+			for stripe in range(-3, 4):
+				box(Vector3(0.52, 0.035, ROAD - 1.0), paint,
+					Vector3(x + stripe * 1.65, 0.105, gz * BLOCK))
 
 func _post() -> void:
 	var p := POST + Vector3(0, 0, 3.0)
