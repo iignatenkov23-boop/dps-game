@@ -809,6 +809,17 @@ func _test() -> void:
 	_check("fuel and odometer update while driving", fuel < 100.0 and odometer_km > 0.0)
 	_run(3.0, {"brake": true}, func(): return speed < 0.5)
 	_check("car brakes", speed < 0.5)
+	var exit_rect: Rect2 = hud.rects()["exit"]
+	var steer_left_rect: Rect2 = hud.rects()["left"]
+	var steer_right_rect: Rect2 = hud.rects()["right"]
+	_check("exit control is separate from steering", not exit_rect.intersects(steer_left_rect) and not exit_rect.intersects(steer_right_rect))
+	_touch(exit_rect.get_center(), true)
+	_touch(exit_rect.get_center(), false)
+	_check("touch: exit vehicle", foot.on_foot)
+	var enter_rect: Rect2 = hud.rects()["exit"]
+	_touch(enter_rect.get_center(), true)
+	_touch(enter_rect.get_center(), false)
+	_check("touch: re-enter vehicle", not foot.on_foot)
 	var y0 := yaw
 	_run(1.0, {"gas": true, "right": true})
 	_check("steering right lowers yaw", yaw < y0)
