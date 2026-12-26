@@ -53,6 +53,7 @@ var pressure := 0.0
 var _far_t := 0.0
 var _last_score := 0
 var _save_t := 0.0
+var shift_seconds := 0.0
 
 func _ready() -> void:
 	world = load("res://scripts/world.gd").new()
@@ -63,7 +64,7 @@ func _ready() -> void:
 	car = Node3D.new()
 	car.set_script(CarScript)
 	add_child(car)
-	car.build(Color(0.88, 0.9, 0.92), true, "А 001 МР 77")
+	car.build(Color(0.88, 0.9, 0.92), true, "А 001 МР 77", "octavia")
 	car.position = Vector3(28.0, 0, 3.5)
 	siren = load("res://scripts/siren.gd").new()
 	add_child(siren)
@@ -160,6 +161,7 @@ func _on_hud(id: String) -> void:
 		"fine", "suspend", "detain", "release": _verdict(id)
 
 func start_shift(mode: String) -> void:
+	shift_seconds = 0.0
 	foot.reset()
 	foot.clear_suspect()
 	if target != null:
@@ -374,6 +376,7 @@ func _verdict(id: String) -> void:
 	release_car(t)
 
 func step(d: float, inp: Dictionary) -> void:
+	shift_seconds += d
 	_weather_tick -= d
 	if _weather_tick <= 0.0:
 		_weather_tick = randf_range(95.0, 145.0)
