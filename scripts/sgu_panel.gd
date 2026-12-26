@@ -1,5 +1,5 @@
 extends Control
-# Упрощённый игровой пульт СГУ. Звуковые режимы синтезируются локально.
+# Пульт-микрофон по мануалу «Элина» (МК20). Расположение кнопок приблизительное.
 
 signal lights_changed(mode: int)
 
@@ -10,8 +10,8 @@ const PHRASES := [
 	"Пропустите патрульный автомобиль!",
 	"Водитель, заглушите двигатель!",
 ]
-const SELECTOR := ["SIREN", "TWO_TONE", "FAST"]
-const SELECTOR_NAMES := ["СИРЕНА", "ДВУХТОН.", "ЧАСТЫЙ"]
+const SELECTOR := ["HILO", "YELP", "WAIL"]
+const SELECTOR_NAMES := ["HI-LO", "YELP", "WAIL"]
 const HOLD := 0.5
 const SIZE := Vector2(330, 560)
 

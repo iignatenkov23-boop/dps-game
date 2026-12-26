@@ -1,11 +1,11 @@
 extends Node
-# Процедурный звук спецсигнала для игрового СГУ.
-# Это оригинальная синтезированная стилизация, не запись реальной службы.
+# Синтез сигналов СГУ. Частоты подобраны на слух по типовым сиренам:
+# в мануале «Элины» герцы не указаны.
 
 const RATE := 22050.0
 
 var power := true
-var tone := ""          # "", "SIREN", "TWO_TONE", "FAST"
+var tone := ""          # "", "HILO", "YELP", "WAIL"
 var horn := false
 var manual_held := false
 
@@ -65,43 +65,39 @@ func _process(_d: float) -> void:
 		var s := _sample(1.0 / RATE)
 		_playback.push_frame(Vector2(s, s))
 
-func _signal_wave(p: float, second: float) -> float:
-	# Насыщенная двухгармоническая форма без резкого цифрового клиппинга.
-	return sin(p * TAU) * 0.72 + sin(p * TAU * 2.0) * 0.18 + sin(second * TAU * 0.5) * 0.10
+func _horn_wave(p: float) -> float:
+	# прямоугольник с гармониками — похоже на рупор
+	return clampf(sin(p * TAU) * 3.0, -1.0, 1.0) * 0.7 + sin(p * TAU * 2.0) * 0.2
 
 func _sample(dt: float) -> float:
 	if not power:
 		_manual_f = 0.0
 		return 0.0
 	if manual_held:
-		_manual_f = minf(_manual_f + 760.0 * dt, 1320.0)
+		_manual_f = minf(_manual_f + 700.0 * dt, 1450.0)
 	elif _manual_f > 0.0:
-		_manual_f -= 460.0 * dt
-		if _manual_f < 430.0:
+		_manual_f -= 420.0 * dt
+		if _manual_f < 450.0:
 			_manual_f = 0.0
 	if horn:
 		return 0.0
 	var f := 0.0
-	var f2 := 0.0
 	if _manual_f > 0.0:
 		f = _manual_f
-		f2 = f * 1.5
 	elif tone != "":
 		_t += dt
 		match tone:
-			"SIREN":
-				var phase := fposmod(_t, 3.2) / 3.2
-				f = lerpf(540.0, 1120.0, 0.5 - 0.5 * cos(phase * TAU))
-				f2 = f * 1.48
-			"TWO_TONE":
-				f = 610.0 if fposmod(_t, 0.86) < 0.43 else 790.0
-				f2 = f * 1.34
-			"FAST":
-				var phase := fposmod(_t, 0.28) / 0.28
-				f = lerpf(690.0, 1240.0, 0.5 - 0.5 * cos(phase * TAU))
-				f2 = f * 1.42
+			"WAIL":
+				var k := fmod(_t, 4.2) / 4.2
+				k = k / 0.45 if k < 0.45 else (1.0 - k) / 0.55
+				f = lerpf(620.0, 1420.0, sin(k * PI * 0.5))
+			"YELP":
+				var k := fmod(_t, 0.31) / 0.31
+				k = k / 0.6 if k < 0.6 else (1.0 - k) / 0.4
+				f = lerpf(650.0, 1450.0, k)
+			"HILO":
+				f = 650.0 if fmod(_t, 1.0) < 0.5 else 480.0
 	if f <= 0.0:
 		return 0.0
-	_ph = fposmod(_ph + f * dt, 1.0)
-	_ph2 = fposmod(_ph2 + f2 * dt, 1.0)
-	return _signal_wave(_ph, _ph2) * 0.52
+	_ph = fmod(_ph + f * dt, 1.0)
+	return _horn_wave(_ph) * 0.6

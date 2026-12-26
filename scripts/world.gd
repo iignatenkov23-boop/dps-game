@@ -143,8 +143,9 @@ func set_night(on: bool) -> void:
 	_env.sky.sky_material = _sky_night if on else _sky_day
 	_env.background_energy_multiplier = 0.5 if on else 1.0
 	_env.ambient_light_energy = 1.3 if on else 0.9
-	_env.fog_light_color = Color(0.05, 0.06, 0.1) if on else Color(0.62, 0.68, 0.76)
-	_env.fog_density = 0.006 if on else 0.0022
+	_env.fog_light_color = Color(0.48, 0.52, 0.58) if weather == "fog" else (Color(0.05, 0.06, 0.1) if on else Color(0.62, 0.68, 0.76))
+	_env.fog_density = 0.014 if weather == "fog" else (0.006 if on else 0.0022)
+	_env.fog_enabled = weather == "fog" or on
 	_sun.rotation = Vector3(deg_to_rad(-52), deg_to_rad(38), 0)
 	_sun.light_color = Color(0.55, 0.65, 1.0) if on else Color(1.0, 0.94, 0.84)
 	_sun.light_energy = 0.3 if on else 1.25

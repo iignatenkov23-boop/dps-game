@@ -28,8 +28,11 @@ func _ready() -> void:
 	_beam.visible = false
 	add_child(_beam)
 
-func announce(text: String) -> void:
-	main.hud.say("Событие: " + text, 6.0)
+func radio(text: String) -> void:
+	main.hud.say("Дежурная часть: " + text, 7.0)
+	var voices := DisplayServer.tts_get_voices_for_language("ru")
+	if voices.size() > 0:
+		DisplayServer.tts_speak(text, voices[0], 100, 1.0, 1.05)
 
 func start(m: String) -> void:
 	cancel()
@@ -42,11 +45,11 @@ func start(m: String) -> void:
 	if m == "post":
 		main.car.position = Vector3(46.0, 0, 6.2)
 		main.yaw = PI * 0.5
-		announce("Заступили на стационарный пост. Останавливайте нарушителей жезлом.")
+		radio("Заступили на стационарный пост. Останавливайте нарушителей жезлом.")
 	else:
 		main.car.position = Vector3(28.0, 0, 3.5)
 		main.yaw = PI * 0.5
-		announce("%s, экипаж ноль один заступил на патрулирование." % main.career.rank())
+		radio("%s, экипаж ноль один заступил на патрулирование." % main.career.rank())
 	main.car.rotation.y = main.yaw
 	main._camera(10.0)
 
@@ -91,21 +94,21 @@ func make_call(k: String) -> bool:
 			_crashed.append(c)
 		dest = p
 		title = "ДТП"
-		announce("Экипажу ноль один: дорожно-транспортное происшествие, два автомобиля. Выезжайте.")
+		radio("Экипажу ноль один: дорожно-транспортное происшествие, два автомобиля. Выезжайте.")
 	else:
 		wanted = free[randi() % free.size()]
 		if k == "armed":
 			wanted.armed = true
 			title = "Вооружённый"
-			announce("Внимание! Водитель автомобиля %s вооружён. Соблюдать осторожность." % wanted.plate)
+			radio("Внимание! Водитель автомобиля %s вооружён. Соблюдать осторожность." % wanted.plate)
 		elif k == "stolen":
 			wanted.stolen = true
 			title = "Угон"
-			announce("Ориентировка: угнан автомобиль, номер %s. Задержать." % wanted.plate)
+			radio("Ориентировка: угнан автомобиль, номер %s. Задержать." % wanted.plate)
 		else:
 			wanted.drunk = true
 			title = "Пьяный водитель"
-			announce("Очевидцы сообщают о нетрезвом водителе, номер %s." % wanted.plate)
+			radio("Очевидцы сообщают о нетрезвом водителе, номер %s." % wanted.plate)
 		dest = wanted.node.position
 	return true
 
@@ -119,7 +122,7 @@ func process_scene() -> void:
 func on_verdict(t: Dictionary) -> void:
 	if t == wanted:
 		main.score += 150
-		announce("Принято, задание выполнено. Отличная работа.")
+		radio("Принято, задание выполнено. Отличная работа.")
 		wanted = null
 		kind = ""
 		dest = null
@@ -139,7 +142,7 @@ func step(d: float) -> void:
 			main.hud.say("Вы уехали с места ДТП, оформление прервано")
 		elif _busy <= 0.0:
 			main.score += 120
-			announce("ДТП оформлено, движение восстановлено.")
+			radio("ДТП оформлено, движение восстановлено.")
 			cancel()
 	if wanted != null:
 		dest = wanted.node.position

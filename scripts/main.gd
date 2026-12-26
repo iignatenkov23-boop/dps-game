@@ -20,10 +20,6 @@ var camera_orbit_yaw := 0.0
 var camera_orbit_pitch := 0.16
 var camera_distance := 7.2
 var camera_drag := false
-var _touch_camera_index := -1
-
-var weather_index := 0
-const WEATHER_NAMES := ["ЯСНО", "ДОЖДЬ", "ТУМАН", "СНЕГ"]
 
 var yaw := PI * 0.5
 var speed := 0.0
@@ -133,11 +129,6 @@ func _on_hud(id: String) -> void:
 			panel.visible = false
 			career.save()
 		"night": world.set_night(not world.night)
-		"weather":
-			weather_index = (weather_index + 1) % WEATHER_NAMES.size()
-			world.set_weather(["clear", "rain", "fog", "snow"][weather_index])
-			traffic.wet = weather_index == 1
-			hud.say("Погода: " + WEATHER_NAMES[weather_index], 3.0)
 		"action": _action()
 		"exit":
 			if foot.on_foot:
@@ -161,8 +152,7 @@ func start_shift(mode: String) -> void:
 	hud.doc = {}
 	duty.start(mode)
 	var wet: bool = randf() < 0.3 and career.persist
-	weather_index = 1 if wet else 0
-	world.set_weather("rain" if wet else "clear")
+	world.set_rain(wet)
 	traffic.wet = wet
 	if wet:
 		hud.say("Идёт дождь: тормозной путь длиннее", 5.0)
@@ -379,7 +369,7 @@ func step(d: float, inp: Dictionary) -> void:
 		var before: int = career.rank_index()
 		career.xp += gained
 		if career.rank_index() > before:
-			duty.announce("Поздравляем! Вам присвоено звание: %s." % career.rank())
+			duty.radio("Поздравляем! Вам присвоено звание: %s." % career.rank())
 	_save_t -= d
 	if _save_t <= 0.0:
 		_save_t = 15.0
@@ -512,23 +502,6 @@ func _unhandled_input(event: InputEvent) -> void:
 			camera_orbit_yaw -= event.relative.x * 0.0045
 			camera_orbit_pitch = clampf(camera_orbit_pitch - event.relative.y * 0.0035, -0.35, 0.55)
 			get_viewport().set_input_as_handled()
-	elif event is InputEventScreenTouch:
-		if event.pressed:
-			var view := get_viewport_rect().size
-			# Правая центральная зона экрана зарезервирована для вращения камеры.
-			if event.position.x > view.x * 0.52 and event.position.y > view.y * 0.18 and event.position.y < view.y * 0.68:
-				_touch_camera_index = event.index
-		else:
-			if event.index == _touch_camera_index:
-				_touch_camera_index = -1
-	elif event is InputEventScreenDrag and event.index == _touch_camera_index:
-		if cam_mode == 0 or cam_mode == 2:
-			camera_orbit_yaw -= event.relative.x * 0.006
-			camera_orbit_pitch = clampf(camera_orbit_pitch - event.relative.y * 0.0045, -0.35, 0.55)
-		get_viewport().set_input_as_handled()
-	elif event is InputEventMagnifyGesture:
-		camera_distance = clampf(camera_distance / maxf(event.factor, 0.1), 3.5, 13.0)
-		get_viewport().set_input_as_handled()
 
 func _camera(d: float) -> void:
 	var fwd := forward()
