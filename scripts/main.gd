@@ -638,9 +638,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 	elif event is InputEventScreenTouch:
 		if event.pressed:
-			var view := get_viewport_rect().size
+			var view: Vector2 = get_viewport().get_visible_rect().size
 			# Правая центральная зона экрана зарезервирована для вращения камеры.
-			var camera_zone := event.position.x > view.x * 0.52 if not career.left_handed else event.position.x < view.x * 0.48
+			var camera_zone: bool = event.position.x > view.x * 0.52 if not career.left_handed else event.position.x < view.x * 0.48
 			if camera_zone and event.position.y > view.y * 0.18 and event.position.y < view.y * 0.68:
 				_touch_camera_index = event.index
 		else:
@@ -662,7 +662,7 @@ func _camera(d: float) -> void:
 		var base_yaw := atan2(f.x, f.z)
 		var orbit_dir := Vector3(sin(base_yaw + camera_orbit_yaw), 0, cos(base_yaw + camera_orbit_yaw))
 		var back := 3.0 if foot.drawn else clampf(camera_distance * 0.62, 3.0, 7.5)
-		var want := foot.pos - orbit_dir * back + Vector3(0, 1.8 + camera_orbit_pitch * back, 0)
+		var want: Vector3 = foot.pos - orbit_dir * back + Vector3(0, 1.8 + camera_orbit_pitch * back, 0)
 		want += world.push_out(want, 0.4)
 		cam.near = 0.2
 		cam.position = cam.position.lerp(want, minf(1.0, d * 8.0))
