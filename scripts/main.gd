@@ -650,7 +650,7 @@ func _test() -> void:
 		step(1.0 / 30.0, {})
 	siren.tone = ""
 	_check("chase can be won (max gap %d m)" % roundi(worst), target != null and target.mode != "flee" and worst < 90.0)
-		light_mode = 0
+	light_mode = 0
 	start_shift("patrol")
 	c = traffic.cars[4]
 	_place(c)
