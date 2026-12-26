@@ -180,6 +180,11 @@ func _draw() -> void:
 	if not foot.on_foot:
 		_text(Vector2(v.x * 0.5, v.y - 145.0 * s), "%d км/ч" % roundi(absf(main.speed) * 3.6), 38, Color.WHITE, true)
 	_text(Vector2(16.0 * s, 122.0 * s), "Очки: %d   Остановок: %d" % [main.score, main.stops], 18)
+	var game_seconds: int = int(main.world.time_of_day)
+	var clock_text := "%02d:%02d" % [int(game_seconds / 3600.0), int(fposmod(game_seconds / 60.0, 60.0))]
+	var shift_min := int(main.shift_seconds / 60.0)
+	var shift_sec := int(main.shift_seconds) % 60
+	_text(Vector2(16.0 * s, 205.0 * s), "%s  ·  %s  ·  СМЕНА %02d:%02d" % [clock_text, main.world.weather.to_upper(), shift_min, shift_sec], 16, Color(0.75, 0.85, 0.95))
 	if main.radar_text != "":
 		_text(Vector2(16.0 * s, 150.0 * s), main.radar_text, 17, Color(0.5, 1.0, 0.6))
 	var radio_lines: Array[String] = main.dispatch.recent_lines(3) if main.dispatch != null else []
